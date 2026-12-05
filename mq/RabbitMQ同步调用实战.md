@@ -41,6 +41,8 @@
 
 本次端到端链路**已真实跑通**：Docker 起 RabbitMQ 4.4，两个 Spring Boot 进程，四种模式各 200 次调用，另有超时、异常两条失败路径。所有延迟数字都来自 `/api/stats`（应用内计时），不是估算。
 
+后来又补了一个只用经典 `sendAndReceive` / `convertSendAndReceive` 的调用方（`rpc-client-classic`，四种模式各 200 次），单独放在附录 D。
+
 但有两处没有验证，文中会标出：
 
 - **集群/多节点**：只跑了单节点，`quorum` 队列与网络分区未涉及（那是 `RabbitMQ.md` 的范畴）。
@@ -92,7 +94,9 @@ RabbitMQ 的 RPC 不是。AMQP 0-9-1 模型里只有单向的 `basic.publish` �
 `direct` 与 `temp` 的差别不在协议，而在 Spring 的 `useDirectReplyToContainer` 开关：
 
 - 打开（默认）：从**已订阅好伪队列的 channel 池**借一个，用完归还（`RabbitTemplate.java:1989`）。
-- 关闭：每次调用现订阅、现取消（`RabbitTemplate.java:1904`，`channel.basicConsume(replyTo, true, ...)` 在 1955 行）。
+- 关闭：每次调用现订阅、现取消（`RabbitTemplate.java:1904`，`channel.basicConsume(replyTo, true, ...)` 在 1953 行）。
+
+本章与第三章讲的入口是 `convertSendAndReceiveAsType`。如果用的是更常见的 `convertSendAndReceive(routingKey, object)`（传对象、收 `Object`），回复是怎么反序列化的见附录 D。
 
 ### 1.3 端到端时序（`direct` 模式）
 
@@ -141,7 +145,7 @@ Client 进程                          Broker                           Server �
 
 | 阶段 | 实现方式 | 关键限制 |
 |---|---|---|
-| 3.4 之前 | 每次调用声明临时队列，或固定回复队列 | 每次多 2~3 次往返 |
+| 3.4 之前 | 每次调用声明临时队列，或固定回复队列 | 每次多 2~3 次往返（**实测** p50 约为 Direct Reply-To 的 2.6 倍，附录 D.4） |
 | 3.4 ~ 3.x | channel 级特判：`basic.consume` 伪队列，`reply_to` 被改写 | 逻辑散在 `rabbit_channel` 里，复用不了队列的投递与信用机制 |
 | 4.x（本文） | 伪队列变成真正的队列类型 `rabbit_volatile_queue` | 复用统一投递路径；语义显式化为"at-most-once、不缓冲" |
 
@@ -150,7 +154,7 @@ Client 进程                          Broker                           Server �
 ### 1.6 章节地图
 
 ```
-第二章 工程结构        —— 三个模块、依赖方向、装配
+第二章 工程结构        —— 四个模块、依赖方向、装配
 第三章 调用方调用栈    —— convertSendAndReceiveAsType 到阻塞等待，四路分派
 第四章 协议层          —— 三个帧、属性表、frame_max 分片
 第五章 Broker 侧       —— reply_to 改写、volatile queue、投递语义   ★ 核心
@@ -160,6 +164,7 @@ Client 进程                          Broker                           Server �
 附录 A 证据索引        —— 结论 → 文件:行号
 附录 B 复现步骤
 附录 C 本机实测输出
+附录 D 经典写法        —— 只用 sendAndReceive / convertSendAndReceive，回复类型从哪来
 ```
 
 ---
@@ -175,6 +180,7 @@ rabbitmq-rpc-demo/
 ├── rpc-contract/           两个 record + 四个名字常量，零依赖
 ├── rpc-server/             被调方，8081
 ├── rpc-client/             调用方，8080
+├── rpc-client-classic/     经典写法的调用方，8082（附录 D）
 ├── scripts/smoke.sh        一次跑完四种模式 + 两条失败路径
 └── postman/                接口集合
 ```
@@ -241,6 +247,10 @@ mvn -q -DskipTests package
 java -jar rpc-server/target/rpc-server-1.0.0.jar
 java -jar rpc-client/target/rpc-client-1.0.0.jar
 bash scripts/smoke.sh
+
+java -jar rpc-client-classic/target/rpc-client-classic-1.0.0.jar          # 经典写法，附录 D
+BASE=http://127.0.0.1:8082 MODES="convert message fixed temp_queue" \
+  FAIL_MODE=convert bash scripts/smoke.sh
 ```
 
 **实测**启动耗时：broker 健康 6 秒，被调方 1.9 秒，调用方 1.9 秒。
@@ -1097,6 +1107,18 @@ Tomcat 线程池（默认 200）
 | 基名直接返回 existing | `rabbit_volatile_queue.erl:146-150` |
 | 投递不落盘 | `rabbit_volatile_queue.erl:214-220`（`invoke_no_result`） |
 | 信用语义 | `rabbit_volatile_queue.erl:266-286` |
+| 经典 `convertSendAndReceive` 无类型信息，直接 `fromMessage(reply)` | `RabbitTemplate.java:1732-1742` |
+| 经典 `sendAndReceive(routingKey, Message)` | `RabbitTemplate.java:1632-1639` |
+| 临时回复队列：`useDirectReplyTo()` 返回 false | `RabbitTemplate.java:1056-1062` |
+| 每次调用 `queueDeclare()` 服务端命名队列 | `RabbitTemplate.java:1920` |
+| 请求 Message 不能自带 replyTo | `RabbitTemplate.java:1912-1914` |
+| 无 hint 时按 `__TypeId__` 头取类型 | `AbstractJacksonMessageConverter.java:254-256`、`324-331` |
+| `__TypeId__` 由发送方写入（类全名） | `AbstractJacksonMessageConverter.java:415-424`，`DefaultJacksonJavaTypeMapper.java:84-91` |
+| 默认只信任 `java.util` / `java.lang` | `DefaultJacksonJavaTypeMapper.java:33-39` |
+| 不在信任包即抛 `IllegalArgumentException` | `DefaultJacksonJavaTypeMapper.java:240-251` |
+| 信任包按包名精确相等匹配 | `DefaultJacksonJavaTypeMapper.java:265-276` |
+| Boot 把唯一的 `MessageConverter` 装进模板 | `RabbitAutoConfiguration.java:133-141`，`RabbitTemplateConfigurer.java:97-99` |
+| `spring.rabbitmq.template.reply-timeout` 生效处 | `RabbitTemplateConfigurer.java:106` |
 
 ## 附录 B：复现步骤
 
@@ -1113,6 +1135,9 @@ java -jar rpc-server/target/rpc-server-1.0.0.jar &
 java -jar rpc-client/target/rpc-client-1.0.0.jar &
 
 bash scripts/smoke.sh          # 四种模式 + 超时 + 异常 + 队列现状
+
+java -jar rpc-client-classic/target/rpc-client-classic-1.0.0.jar &
+BASE=http://127.0.0.1:8082 MODES="convert message fixed temp_queue" FAIL_MODE=convert bash scripts/smoke.sh
 ```
 
 单独观察某一个模式：
@@ -1241,6 +1266,131 @@ BUILD SUCCESS
 
 7 个测试覆盖：延迟分位数计算、成功响应映射、超时→504、传输失败→502、未知模式→400、`/api/info` 字段。
 
+追加 `rpc-client-classic` 之后（同一命令）：
+
+```
+rpc-client           Tests run: 7,  Failures: 0, Errors: 0
+rpc-client-classic   Tests run: 16, Failures: 0, Errors: 0
+BUILD SUCCESS
+```
+
+16 个测试里值得留意的两个：`localDecodeDoesNotNeedTrustedPackage`（同一个不信任业务包的转换器，`message` 模式成功、`fromMessage(reply)` 抛 not in the trusted packages）与 `messageModeLeavesReplyToEmptyForTemplateToFill`（请求 Message 不带 replyTo）。
+
+## 附录 D：经典写法——只用 sendAndReceive
+
+第三章的入口是 `convertSendAndReceiveAsType(..., ParameterizedTypeReference<QuoteResponse>)`。但绝大多数教程写的是另外两个：
+
+```java
+Object reply = rabbitTemplate.convertSendAndReceive("rpc.quote.request", request);   // 传对象，收 Object
+Message reply = rabbitTemplate.sendAndReceive("rpc.quote.request", message);          // 传 Message，收 Message
+```
+
+配套工程里的 `rpc-client-classic`（8082）只用这两个入口，对外同样是 `POST /api/quote?mode=...`，服务端不变。
+
+### D.1 四种模式
+
+| 模式 | 入口 | 回复地址 | 与第三章的对应关系 |
+|---|---|---|---|
+| `convert` | `convertSendAndReceive(routingKey, Object)` | `amq.rabbitmq.reply-to` | 与 `direct` 同一条通道，只是反序列化方式不同 |
+| `message` | `sendAndReceive(routingKey, Message)` | `amq.rabbitmq.reply-to` | 同上 |
+| `fixed` | `convertSendAndReceive(...)` | 命名队列 `rpc.quote.reply.client-classic` | 与 `fixed` 相同 |
+| `temp_queue` | `convertSendAndReceive(...)` | 每次调用 `queueDeclare` 出的 `amq.gen-*` | 1.5 节表里"3.4 之前"那一代 |
+
+装配上和 `rpc-client` 有一处不同：三个模板都交给 Boot 的 `RabbitTemplateConfigurer` 去配（`configurer.configure(template, connectionFactory)`），超时直接写在 `spring.rabbitmq.template.reply-timeout` 里，不再手写 `setReplyTimeout`。Boot 自己的模板也是这样配出来的（`RabbitAutoConfiguration.java:147-152`，`reply-timeout` 在 `RabbitTemplateConfigurer.java:106` 写入），容器里唯一的 `MessageConverter` 会被自动装进去（`RabbitAutoConfiguration.java:138`、`RabbitTemplateConfigurer.java:97-99`）。
+
+### D.2 `convert`：回复的类型从哪里来
+
+调用处没有写类型，所以 Spring 只能从消息本身找。链路很短：
+
+1. `convertSendAndReceive` 发完拿到原始回复后，直接调 `getMessageConverter().fromMessage(replyMessage)`，没有任何类型提示（`RabbitTemplate.java:1732-1742`）。
+2. 无参的 `fromMessage(Message)` 等于 `fromMessage(message, null)`（`AbstractJacksonMessageConverter.java:254-256`）。
+3. `conversionHint` 不是 `ParameterizedTypeReference`，走 `getJavaTypeMapper().toJavaType(properties)`（`AbstractJacksonMessageConverter.java:328-330`）。
+4. `toJavaType` 读消息头里的 `__TypeId__`，用类名加载类（`DefaultJacksonJavaTypeMapper.java:188-205`）。
+
+这个 `__TypeId__` 头是被调方发回复时写进去的，值就是返回值的全类名（`AbstractJacksonMessageConverter.java:415-424` → `addHeader`，`DefaultJacksonJavaTypeMapper.java:84-91`）。**实测**（`message` 模式把回复头透传出来）：
+
+```json
+{"mode":"message","reply":{"sku":"SKU-1","quantity":3,...},"replyTypeId":"com.example.rabbitmq.rpc.contract.QuoteResponse"}
+```
+
+也就是说，**回复反序列化成什么类，是由对面决定的**。Spring 为此加了一道闸：类所在的包必须在信任列表里，而默认列表只有 `java.util` 和 `java.lang`（`DefaultJacksonJavaTypeMapper.java:33-39`）；不在列表里就抛 `IllegalArgumentException`（240-251 行）。**实测**，用不信任任何业务包的转换器再起一个实例：
+
+```
+POST /api/quote?mode=convert
+→ http=502 {"error":"transport_error","message":"模式 convert 调用失败: The class
+  'com.example.rabbitmq.rpc.contract.QuoteResponse' is not in the trusted packages: [java.util, java.lang]. ..."}
+
+POST /api/quote?mode=fixed
+→ http=502（同上）
+
+POST /api/quote?mode=message
+→ http=200
+```
+
+`rpc-client-classic` 的正常配置是 `new JacksonJsonMessageConverter("com.example.rabbitmq.rpc.contract")`。复现失败：
+
+```bash
+java -jar rpc-client-classic/target/rpc-client-classic-1.0.0.jar \
+  --server.port=8083 --demo.rpc.trusted-package= --demo.rpc.fixed-reply-queue=rpc.quote.reply.untrusted
+```
+
+两个容易踩的细节：
+
+- **信任包是精确匹配**：`isTrustedPackage` 用的是 `packageName.equals(trustedPackage)`（`DefaultJacksonJavaTypeMapper.java:265-276`）。信任 `com.example.rabbitmq.rpc` 不覆盖 `com.example.rabbitmq.rpc.contract`。
+- **类名是契约的一部分**：契约类改名、移包，调用方会在运行期才失败（`failed to resolve class name. Class not found`），编译期发现不了。
+
+`convertSendAndReceiveAsType` 没有这个问题：它带着本地的 `ParameterizedTypeReference`，走的是另一个分支（`AbstractJacksonMessageConverter.java:324-327`），根本不读 `__TypeId__`，也就不需要信任任何包。
+
+### D.3 `message`：自己收发 Message
+
+`sendAndReceive(routingKey, Message)` 直接进 `doSendAndReceive`（`RabbitTemplate.java:1632-1639`），后面与第三章完全相同。唯一的硬约束：**请求 Message 不能预先写 `replyTo`**，Spring 要自己填回复地址和 `correlationId`；临时队列路径上会直接断言失败（1912-1914 行），Direct Reply-To 路径上则静默覆盖（`saveAndSetProperties`，2098-2108 行）。
+
+回复拿到手是原始 `Message`，类型在本地给出：
+
+```java
+QuoteResponse body = (QuoteResponse) ((SmartMessageConverter) converter).fromMessage(incoming, QUOTE_RESPONSE);
+```
+
+这里同样只能用 `ParameterizedTypeReference`（5.6 节的坑）。它与 `convert` 走同一条回复通道，**实测**延迟也在噪声范围内（D.5）。
+
+### D.4 `temp_queue`：3.4 之前的老办法
+
+`setUseTemporaryReplyQueues(true)` 让 `useDirectReplyTo()` 直接返回 false（`RabbitTemplate.java:1056-1062`），于是落到 `doSendAndReceiveWithTemporary`（1896 行），每次调用：
+
+1. `channel.queueDeclare()` 声明一个服务端命名、独占、自动删除的队列（1920 行）；
+2. 在它上面 `basicConsume`（1953 行）；
+3. 发请求、等回复；
+4. `basicCancel`（1962 行），队列随之自动删除。
+
+**实测**三个现象：
+
+- 被调方日志里 `replyTo=amq.gen-Peuu1G9PQiWpbqXuGmWI1w`，217 次调用对应 217 个互不相同的队列名；调用结束后 `list_queues` 里一个 `amq.gen-*` 都不剩。
+- 同一批日志里 `correlationId=null`（217 条全是）。这条路径不设 `correlationId`，回复是靠"这个 channel 上只有这一个消费者"关联的，不是靠 ID。第三章的 `temp` 模式走的是同一段代码，所以 3.6 节与附录 C.3 看到的 `correlationId` 全为 null 是同一个原因。
+- p50 14.21 ms，是 Direct Reply-To 的 2.6 倍。多出来的不是网络往返次数，而是 broker 每次都要真实创建、再删除一个队列。
+
+### D.5 实测
+
+每模式预热 5 次、顺序调用 200 次，应用内计时（**实测**）：
+
+| 模式 | p50 | p95 | p99 |
+|---|---|---|---|
+| `message` | 5.48 ms | 7.71 ms | 15.38 ms |
+| `fixed` | 5.53 ms | 7.28 ms | 13.02 ms |
+| `convert` | 6.70 ms | 8.51 ms | 11.15 ms |
+| `temp_queue` | 14.21 ms | 19.34 ms | 24.57 ms |
+
+失败语义与第七章一致：`delayMs=2000` → 504，耗时 0.82 s；`sku=FAIL` → 504，耗时 0.84 s。另有一条只在 `convert` / `fixed` 出现的新失败：不信任契约包 → 502（D.2）。
+
+第一次调用单独看：`convert` 首次 302.7 ms（共享回复容器此时才启动，并探测 broker 是否支持 Direct Reply-To），这也是 7.1 节"每模式预热 1 次后再计数"的原因。
+
+### D.6 该用哪个
+
+| 需求 | 用法 |
+|---|---|
+| 生产代码 | `convertSendAndReceiveAsType(..., ParameterizedTypeReference)`（第三章），或 `sendAndReceive` + 本地类型（D.3） |
+| 快速验证、内部工具 | `convertSendAndReceive` 可以，但要显式信任契约包，并接受"类名即契约" |
+| broker 低于 3.4 | 才有理由用临时回复队列；4.x 上没有任何场景该选它 |
+
 ---
 
-*文档版本：2026-12-05。所有"实测"数据来自 `D:/tmp/rpc-server2.log`、`/api/stats` 与 `rabbitmqctl` 输出的当次运行。*
+*文档版本：2026-12-05（同日追加附录 D）。所有"实测"数据来自 `/api/stats`、被调方日志与 `rabbitmqctl` 输出的当次运行。*
