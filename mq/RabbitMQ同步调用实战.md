@@ -898,7 +898,7 @@ public QuoteResponse onRequest(QuoteRequest request) {
 几点解读：
 
 - **`fixed` 最快**，因为省掉了回复容器的借用/归还与 `replyHolder` 的 epoch 校验；它只有一个常驻消费者 + 一次哈希查找。
-- **`direct` 的 p99 是 p50 的 3 倍**，抖动来自 channel 池的争用：并发高时 `getChannelHolder()` 的忙等循环会新建消费者（`setConsumersPerQueue(count+1)`），冷启动那一下要等 `consume_ok`。
+- **`direct` 的 p99 是 p50 的 3 倍**，抖动来自 channel 池的争用：并发高时 `getChannelHolder()` 的借用循环会新建消费者（`setConsumersPerQueue(count+1)`），冷启动那一下要等 `consume_ok`。
 - **`temp` 稳定地慢 1.5~2 ms**，正好是两次额外往返（`consume_ok` + `cancel_ok`）的成本。它 p50 差、p99 也差，说明开销是固定的，不是抖动。
 - **`raw` 与 `direct` 基本持平**。这说明 Spring 的封装没有引入可测量的额外延迟——瓶颈在 broker 的两次路由，不在框架。
 
