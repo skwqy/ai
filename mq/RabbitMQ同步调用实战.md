@@ -1553,7 +1553,7 @@ else {
 
 ### E.5 三十行的通用骨架
 
-把上面的代码去掉 AMQP 的部分，剩下的就是模式本身。下面这个类在本机（JDK 25）编译并运行通过：
+把上面的代码去掉 AMQP 的部分，剩下的就是模式本身。下面这个类在本机（JDK 25）编译并运行通过，源码在配套工程 `rpc-client` 的 `ReplyBridge.java`，单元测试 `ReplyBridgeTest` 覆盖正常唤醒、超时、迟到回复、并发不串号四种情况：
 
 ```java
 public class ReplyBridge<T> {
