@@ -43,6 +43,8 @@
 
 后来又补了一个只用经典 `sendAndReceive` / `convertSendAndReceive` 的调用方（`rpc-client-classic`，四种模式各 200 次），单独放在附录 D。
 
+附录 E 把 3.9 节的等待过程抽象成一个通用并发模式（**异步转同步**），配一个三十行的最小实现，已在本机编译并运行通过。
+
 但有两处没有验证，文中会标出：
 
 - **集群/多节点**：只跑了单节点，`quorum` 队列与网络分区未涉及（那是 `RabbitMQ.md` 的范畴）。
@@ -165,6 +167,7 @@ Client 进程                          Broker                           Server �
 附录 B 复现步骤
 附录 C 本机实测输出
 附录 D 经典写法        —— 只用 sendAndReceive / convertSendAndReceive，回复类型从哪来
+附录 E 模式提炼        —— 异步转同步：三个部件、两条线程、代价与纪律
 ```
 
 ---
@@ -487,6 +490,8 @@ message.getMessageProperties().setCorrelationId(messageTag);    // 3. 设关联 
 回复到达时，走的是 `RabbitTemplate.onMessage(Message, Channel)`（2683）：按 `correlationId` 从 `replyHolder` 取出 `pendingReply`，`reply()` 一下，`CompletableFuture` 完成，阻塞线程被唤醒。
 
 同一条 channel 上并发的多个调用不会串——因为 `replyHolder` 是 `ConcurrentHashMap`，key 是每次调用唯一的 UUID。
+
+把这段"登记 → 阻塞 → 另一线程按 ID 完成"抽出来，就是一个通用的并发模式（**异步转同步**），连同关键代码展开在附录 E。
 
 ### 3.10 本章小结
 
@@ -984,6 +989,8 @@ Tomcat 线程池（默认 200）
 - 必须给线程池设上限并配合熔断，否则一个慢下游能拖垮整个 Web 层；
 - 高 QPS 场景应该用 `CompletableFuture` + 异步回复（Spring AMQP 的 `AsyncRabbitTemplate`），把线程让出来。
 
+这不是 `RabbitTemplate` 实现得不好，是"阻塞等待异步结果"这个模式与生俱来的代价，见附录 E.7。
+
 **实测**（附录 C.6）：20 个并发请求总耗时 722 ms，平均 36 ms/请求，远高于 p50 的 5.5 ms——并发下每个请求都要新建 HTTP 连接、抢 channel，排队效应立刻显现。这个数字受 curl 进程启动影响，只能定性看。
 
 ### 7.5 和 gRPC / HTTP 比，差在哪
@@ -1391,6 +1398,253 @@ QuoteResponse body = (QuoteResponse) ((SmartMessageConverter) converter).fromMes
 | 快速验证、内部工具 | `convertSendAndReceive` 可以，但要显式信任契约包，并接受"类名即契约" |
 | broker 低于 3.4 | 才有理由用临时回复队列；4.x 上没有任何场景该选它 |
 
+## 附录 E：模式提炼——一次异步转同步
+
+3.9 节用一句话带过了等待过程："按 `correlationId` 从 `replyHolder` 取出 `pendingReply`，`reply()` 一下，`CompletableFuture` 完成，阻塞线程被唤醒"。这条链路值得单独抽出来讲，因为它不是 Spring 的发明，而是一个通用的并发模式。
+
+### E.1 定位：异步转同步
+
+MQ 上没有"调用"，只有两条消息（1.1 节）。`sendAndReceive` 让它看起来像一次方法调用，靠的是：
+
+> **底层全程异步，变的只是调用线程"愿意等"。**
+
+这个模式通行的名字是 **sync-over-async**（同步地等待异步结果），在消息系统里也叫 **Request-Reply / Correlation**（请求-应答关联）。它只有三个部件：
+
+| 部件 | 作用 | 在 `RabbitTemplate` 里 |
+|---|---|---|
+| **关联标识** | 随请求发出、随回复带回，把回复和请求对上 | `correlationId`，每次调用一个 UUID（2068） |
+| **等待凭据** | 一个可以被另一条线程完成的句柄 | `PendingReply`，内部是 `CompletableFuture<Message>`（2784） |
+| **交接点** | 调用线程往里写、回复线程往外取的并发表 | `replyHolder`，`ConcurrentHashMap`（189） |
+
+### E.2 两条线程的完整时序
+
+```
+调用线程（Tomcat worker）                              回复线程（监听容器）
+──────────────────────────────────                   ──────────────────────────────
+① new PendingReply()                 2057
+② replyHolder.put(id, pending)       2072   ← 先登记
+③ 写 replyTo / correlationId          2099
+④ basicPublish                       2140
+⑤ pendingReply.get(timeout)  阻塞    2141 / 2813
+      │                                                    ⑥ 收到回复，取 correlationId        2689
+      │                                                    ⑦ replyHolder.get(id)               2702
+      │                                                    ⑧ pendingReply.reply(msg)           2711
+      │                                                      └ future.complete(msg)            2824
+      └─ 被 ⑧ 唤醒，拿到 reply              2141
+⑨ finally: replyHolder.remove(id)     2091
+```
+
+要点在于**先登记、后发送**（② 在 ④ 之前）。如果反过来，回复有可能赶在登记之前到达，⑦ 查不到等待者，这次调用就只能等到超时。
+
+### E.3 关键代码
+
+以下四段都在 `RabbitTemplate.java`（Spring AMQP 4.1.2），省略处用 `...` 标出。
+
+**交接点**（189）：
+
+```java
+private final Map<Object, PendingReply> replyHolder = new ConcurrentHashMap<>();
+```
+
+**登记与清理**（`doSendAndReceiveAsListener`，2053）：
+
+```java
+final PendingReply pendingReply = new PendingReply();                 // 2057
+String messageTag = null;
+/* 2059-2066：调用方自带 id 时沿用，否则 ... */
+if (messageTag == null) {
+    messageTag = UUID.randomUUID().toString();                        // 2068
+}
+saveAndSetProperties(message, pendingReply, messageTag);              // 2070  写 replyTo / correlationId
+this.pendingRepliesCounter.add(pendingReply);                         // 2071
+this.replyHolder.put(messageTag, pendingReply);                       // 2072  ← 登记
+if (noCorrelation) {
+    this.replyHolder.put(channel, pendingReply);                      // 2074  临时队列模式：用 channel 做 key
+}
+
+Message reply;
+try {
+    reply = exchangeMessages(exchange, routingKey, message, correlationData, channel, pendingReply,
+            messageTag);                                               // 2082  发出 + 等待
+    ...
+}
+finally {
+    this.replyHolder.remove(messageTag);                              // 2091  ← 清理
+    if (noCorrelation) {
+        this.replyHolder.remove(channel);                              // 2093
+    }
+}
+return reply;
+```
+
+**发出与阻塞**（`exchangeMessages` 2131，`PendingReply` 2778）：
+
+```java
+doSend(channel, exchange, routingKey, message, mandatory, correlationData);            // 2140
+reply = this.replyTimeout < 0 ? pendingReply.get()                                     // 2141
+        : pendingReply.get(this.replyTimeout, TimeUnit.MILLISECONDS);
+...
+if (reply == null) {
+    replyTimedOut(message.getMessageProperties().getCorrelationId());                  // 2144
+}
+return reply;
+
+private static final class PendingReply {                                             // 2778
+    private final CompletableFuture<Message> future = new CompletableFuture<>();       // 2784
+
+    public @Nullable Message get(long timeout, TimeUnit unit) throws InterruptedException {
+        try {
+            return this.future.get(timeout, unit);                                     // 2813
+        }
+        catch (ExecutionException e) { throw RabbitExceptionTranslator.convertRabbitAccessException(e.getCause()); }
+        catch (TimeoutException e) {
+            return null;                                                               // 2819
+        }
+    }
+
+    public void reply(Message reply) {
+        this.future.complete(reply);                                                   // 2824
+    }
+```
+
+**查表与完成**（`onMessage`，2683）：
+
+```java
+Object messageTag;
+if (this.correlationKey == null) { // using standard correlationId property
+    messageTag = message.getMessageProperties().getCorrelationId();                   // 2689
+}
+else { ... }
+if (this.useChannelForCorrelation && channel != null && this.replyHolder.containsKey(channel)) {
+    messageTag = channel;                                                             // 2696
+}
+if (messageTag == null) {
+    throw new AmqpRejectAndDontRequeueException("No correlation header in reply");    // 2699
+}
+
+PendingReply pendingReply = this.replyHolder.get(messageTag);                         // 2702
+if (pendingReply == null) {
+    if (logger.isWarnEnabled()) {
+        logger.warn("Reply received after timeout for " + messageTag);                // 2705
+    }
+    throw new AmqpRejectAndDontRequeueException("Reply received after timeout");      // 2707
+}
+else {
+    restoreProperties(message, pendingReply);                                         // 2710
+    pendingReply.reply(message);                                                      // 2711
+    this.pendingRepliesCounter.release(pendingReply);                                 // 2712
+}
+```
+
+### E.4 细节里的六个决定
+
+骨架谁都能写，质量差别在边界情况上。Spring 在这六处做了取舍：
+
+| # | 决定 | 代码 | 为什么要知道 |
+|---|---|---|---|
+| 1 | 先登记，后发送 | 2072 早于 2140 | 手写时顺序反了会出现偶发超时 |
+| 2 | 超时返回 `null`，不抛异常 | 2818–2820 | 调用方必须判空；工程里把它转成 504（3.8） |
+| 3 | 迟到的回复只告警，然后拒绝且不重投 | 2703–2707 | 没有线程会被唤醒，调用方只知道"超时"。这是 7.2 第 1 类失败在客户端的落点 |
+| 4 | `replyTimeout < 0` 时无限期等待 | 2141 | 超时必须显式设置，默认 5000ms |
+| 5 | 请求被 broker 退回时，让等待异常结束 | 2630–2633（`handleReturn`） | 前提是 `mandatory=true` 且没配 `returnsCallback`（2137–2139）；调用方拿到 `AmqpMessageReturnedException`，不用干等到超时。对应 7.2 第 4 类 |
+| 6 | 临时队列模式用 channel 做关联 key | 2074、2695–2697 | 这个模式下请求不带 `correlationId`，靠"这个 channel 上唯一的等待者"对上。服务端日志里 `temp` 的 `correlationId=null`（附录 C.3）就是这个原因 |
+
+另有一处容易被忽略：`pendingRepliesCounter`（2071 登记、2712 与 2161 释放）记录在途的等待数，`SimpleMessageListenerContainer` 停止时会先等这些回复，最多等 `shutdownTimeout`（`SimpleMessageListenerContainer.java:783`）。所以正常停服务时，正在等回复的线程不会被直接掐断。
+
+### E.5 三十行的通用骨架
+
+把上面的代码去掉 AMQP 的部分，剩下的就是模式本身。下面这个类在本机（JDK 25）编译并运行通过：
+
+```java
+public class ReplyBridge<T> {
+
+    /** 交接点：correlationId → 等待中的 future。对应 RabbitTemplate.replyHolder */
+    private final Map<String, CompletableFuture<T>> waiters = new ConcurrentHashMap<>();
+
+    /** 调用线程执行：登记、发出请求、阻塞等待 */
+    public T call(Consumer<String> sender, Duration timeout) throws Exception {
+        String id = UUID.randomUUID().toString();
+        CompletableFuture<T> future = new CompletableFuture<>();
+        waiters.put(id, future);                                 // 1. 先登记
+        try {
+            sender.accept(id);                                   // 2. 再发出（id 随请求带走）
+            return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);   // 3. 阻塞
+        }
+        finally {
+            waiters.remove(id);                                  // 4. 成功、超时、异常都清理
+        }
+    }
+
+    /** 回复线程执行：按 id 找到等待者并完成 */
+    public boolean complete(String id, T reply) {
+        CompletableFuture<T> future = waiters.get(id);           // 查表
+        return future != null && future.complete(reply);         // 迟到的回复返回 false
+    }
+}
+```
+
+实际使用时，`sender` 里做 `basic.publish`（把 `id` 写进 `correlation_id`），消费者的 `handleDelivery` 里调 `complete(props.getCorrelationId(), body)`。
+
+**实测**（JDK 25，`java BridgeDemo`）：
+
+```
+   回复线程: complete = true
+1. 调用线程拿到 PONG，阻塞 156ms，waiters=0
+2. 调用线程抛 TimeoutException，阻塞 102ms，waiters=0
+   回复线程(迟到 200ms): complete = false
+   迟到回复到达后 waiters=0
+```
+
+两段输出分别对应 E.4 的第 2、3 条：第 2 次调用超时 100ms、回复 300ms 后才到，`complete` 返回 `false`，没有线程被唤醒，`waiters` 里也不留残余。
+
+骨架与 Spring 版本的差别：
+
+| 骨架 | Spring 多做了什么 | 行 |
+|---|---|---|
+| key 只有 id | 临时队列模式额外用 channel 做 key | 2074、2695 |
+| 超时抛 `TimeoutException` | 吞掉，返回 `null` | 2818–2820 |
+| 迟到返回 `false` | 告警 + 拒绝且不重投 | 2703–2707 |
+| 无 | 请求被退回时 `completeExceptionally` | 2630–2633 |
+| 无 | 回复到达后恢复调用方原来的 `correlationId`（`restoreProperties`） | 2710、2716 |
+| 无 | 在途计数，容器停止时等待 | 2071、2712 |
+
+配套工程里的 `raw` 模式（`rpc-client` 的 `RawAmqpRpcClient.java` 70–111 行）是这个骨架的退化版：每次调用独占一个 channel、只有一个等待者，所以连表都不需要，一个 `BlockingQueue` 加上 `correlationId` 比对就够了。
+
+### E.6 同一模式的其他实现
+
+下面这些都没有在本文里逐行核对，只说明它们属于同一个模式：
+
+| 场景 | 实现 | 关联标识 | 等待凭据 |
+|---|---|---|---|
+| Dubbo 同步调用 | `DefaultFuture` | 请求 id | 静态 `FUTURES` 表里的 future，`get(timeout)` 阻塞 |
+| Netty | `ChannelFuture.sync()` | 无（一个操作一个 future） | `DefaultPromise.await()`，内部是 `wait()` / `notifyAll()` |
+| JDK `HttpClient` | `sendAsync(...).get()` | 无 | `CompletableFuture` |
+
+凡是"发出去的东西由另一条线程收回来"的场景，都可以套这个骨架：**标识 + 凭据 + 交接点，调用线程阻塞在凭据上**。
+
+### E.7 代价与纪律
+
+这个模式的代价只有一条，但它会放大成事故：**每个在途调用占一个线程**。
+
+- 容量由超时值决定，而不是由平均耗时决定。7.4 的算式：200 个线程 × 6ms ≈ 33,000 QPS，换成 800ms 超时就只剩约 250 QPS。
+- 下游一慢，线程就被占满，连带拖垮整个 Web 层。
+
+由此得到六条纪律：
+
+1. **超时必设，且远小于上游超时**。`replyTimeout < 0` 是无限等待（2141）。
+2. **线程池要有上限，并配合熔断**。否则慢下游会耗尽所有线程。
+3. **不要在事件循环线程里调用**（如 WebFlux 的 reactor 线程）。阻塞事件循环，整个服务都会停摆。
+4. **超时不等于失败**。迟到的回复没有线程接收（2703–2707），服务端可能已经执行成功。重试之前先查状态或做幂等（7.2、7.3）。
+5. **手写时先登记、后发送，清理放 `finally`**（E.4 第 1 条、2091）。清理漏掉就是内存泄漏。
+6. **QPS 高或扇出多时，去掉阻塞**。用 `AsyncRabbitTemplate`：`convertSendAndReceiveAsType` 返回 `RabbitConverterFuture<C>`（`AsyncRabbitTemplate.java` 435–453，是 `CompletableFuture` 的子类，见 `RabbitFuture.java:26`），拿到 future 后用 `CompletableFuture` 编排，不占调用线程。如果本来就需要大量同步调用，换 gRPC（7.5）。
+
+### E.8 小结
+
+- `sendAndReceive` 是**异步转同步**：关联标识、等待凭据、交接点三个部件，调用线程阻塞在凭据上，回复线程按标识完成它。
+- Spring 的实现要点是**先登记后发送**、**超时返回 `null`**、**迟到回复只告警**、**`finally` 清理**。
+- 模式本身的代价是**一个在途调用占一个线程**，超时值因此决定了容量下限。
+- 需要高并发时，换成 `AsyncRabbitTemplate` 保留 future，或者换 gRPC。
+
 ---
 
-*文档版本：2026-12-05（同日追加附录 D）。所有"实测"数据来自 `/api/stats`、被调方日志与 `rabbitmqctl` 输出的当次运行。*
+*文档版本：2026-12-05（同日追加附录 D、E）。所有"实测"数据来自 `/api/stats`、被调方日志与 `rabbitmqctl` 输出的当次运行。*
