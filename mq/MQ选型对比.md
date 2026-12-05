@@ -677,6 +677,8 @@ AMQP 0-9-1 的 `reply_to` + `correlation_id` 就是为这个场景设计的。Ra
 
 替代方案是"每客户端一个 exclusive + auto-delete 临时队列"，灵活但多一次声明/删除，延迟略高。AMQP 1.0 的 Direct Reply-To 在 RabbitMQ 4.2 才支持（见《RabbitMQ.md》1.6 版本表）。
 
+> **实测补充**（工程 `D:\code\workspace\rabbitmq-rpc-demo`）：4.x 里伪队列已是真正的队列类型 `rabbit_volatile_queue`（不存元数据、不缓冲、无信用即丢）。"发布与消费必须在同一 channel" 的约束仍然成立，但 Spring 的共享容器会把 channel **连同消费者一起复用**——50 次 `direct` 调用只产生 1 个伪队列名；`temp` 模式每次现订阅，则产生 50 个。四种模式 p50 实测 5.07~7.11 ms，详见《RabbitMQ同步调用实战.md》。
+
 ### RocketMQ：`request()` + broker 直推回复
 
 RocketMQ 4.6 起提供 Request-Reply（`docs/cn/rpc_request.md`），实现比想象中精致：
