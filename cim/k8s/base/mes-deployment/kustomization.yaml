@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - mes.yaml
+
+# 统一标签由 overlay 补充（group: opi 等），base 只保留 app 维度
+labels:
+  - pairs:
+      app: mes
+    includeSelectors: true
+    includeTemplates: true

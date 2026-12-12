@@ -1,0 +1,169 @@
+# MES 通用基线（Deployment 型）：适用于 MES 作为客户端主动建连外部系统的组
+# 组间差异（副本数、节点池、profile、镜像）由 overlays/* 通过 patch 注入
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mes
+  labels:
+    app: mes
+spec:
+  replicas: 6
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0        # MES 发布期间容量不允许缩水
+  selector:
+    matchLabels:
+      app: mes
+  template:
+    metadata:
+      labels:
+        app: mes
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      terminationGracePeriodSeconds: 90   # >= graceful 30s + preStop 10s + 长事务余量
+      # 组差异字段由 overlay patch 注入：nodeSelector / tolerations / topologySpread
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: mes
+      containers:
+        - name: mes
+          image: harbor.cim.local/mes/mes-app:CHANGE_ME   # 由 overlay 覆盖
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            - name: SPRING_PROFILES_ACTIVE
+              value: k8s                                   # 组 profile 由 overlay 注入
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -XX:MaxRAMPercentage=70
+                -XX:InitialRAMPercentage=50
+                -XX:+UseZGC -XX:+ZGenerational
+                -XX:+UseCompactObjectHeaders
+                -XX:+HeapDumpOnOutOfMemoryError
+                -XX:HeapDumpPath=/diag
+                -XX:+ExitOnOutOfMemoryError
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]          # 等 endpoint 摘除 + 流量排空
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          volumeMounts:
+            - name: diag
+              mountPath: /diag
+      volumes:
+        - name: diag
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mes
+  labels:
+    app: mes
+spec:
+  type: ClusterIP
+  selector:
+    app: mes
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# 默认拒绝所有入站，白名单放行（br 与本组内部）；外部系统网段由 overlay 注入
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-br-and-self-ns
+spec:
+  podSelector:
+    matchLabels:
+      app: mes
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: br
+        - podSelector: {}          # 本 namespace 内互访
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mes-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: mes
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: mes-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: mes
+  minReplicas: 5
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80

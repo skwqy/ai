@@ -1,0 +1,21 @@
+# RTD 组差异：副本数、节点池钉扎、组 profile
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mes
+spec:
+  replicas: 5
+  template:
+    spec:
+      nodeSelector:
+        nodepool: mes-rtd
+      tolerations:
+        - key: group
+          operator: Equal
+          value: rtd
+          effect: NoSchedule
+      containers:
+        - name: mes
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: rtd,k8s

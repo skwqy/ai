@@ -1,0 +1,15 @@
+# BR 差异：BR 独立节点池
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: br
+spec:
+  template:
+    spec:
+      nodeSelector:
+        nodepool: br
+      tolerations:
+        - key: group
+          operator: Equal
+          value: br
+          effect: NoSchedule

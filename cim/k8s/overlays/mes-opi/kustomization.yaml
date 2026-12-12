@@ -1,0 +1,27 @@
+# mes-opi overlay：OPI 组（Deployment 型，MES 主动建连 OPI/CDT）
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: mes-opi
+
+resources:
+  - ../../base/mes-deployment
+
+# 组标签：进入所有 selector 与模板
+labels:
+  - pairs:
+      group: opi
+    includeSelectors: true
+    includeTemplates: true
+
+# 镜像：发布时由流水线改写 newTag（禁止复用/覆盖 tag）
+images:
+  - name: harbor.cim.local/mes/mes-app
+    newName: harbor.cim.local/mes/mes-opi
+    newTag: 1.0.0
+
+patches:
+  - path: patch.yaml
+    target:
+      kind: Deployment
+      name: mes

@@ -1,0 +1,188 @@
+# MES 通用基线（StatefulSet 型）：适用于外部系统主动向 MES 建立 HSMS/TCP 长连接的组
+# 特点：每 Pod 稳定 DNS 标识（mes-0..mes-N）、支持 partition 金丝雀灰度、支持顺序排空
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mes-headless
+  labels:
+    app: mes
+spec:
+  clusterIP: None                 # headless：每 Pod 获得稳定 DNS（mes-0.mes-headless.<ns>.svc）
+  publishNotReadyAddresses: false
+  selector:
+    app: mes
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mes
+  labels:
+    app: mes
+spec:
+  type: ClusterIP                 # 平台内部（BR 等）经此 VIP 访问，负载均衡到就绪实例
+  selector:
+    app: mes
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mes
+  labels:
+    app: mes
+spec:
+  serviceName: mes-headless
+  replicas: 6
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 0                # 金丝雀灰度：置为 replicas-1 只更新最后一个实例
+  selector:
+    matchLabels:
+      app: mes
+  template:
+    metadata:
+      labels:
+        app: mes
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      terminationGracePeriodSeconds: 120   # 长连接迁移时间（按外部系统重连间隔实测调整）
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: mes
+      containers:
+        - name: mes
+          image: harbor.cim.local/mes/mes-app:CHANGE_ME
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            - name: SPRING_PROFILES_ACTIVE
+              value: k8s
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name       # 应用可用它做实例标识/日志追踪
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -XX:MaxRAMPercentage=70
+                -XX:InitialRAMPercentage=50
+                -XX:+UseZGC -XX:+ZGenerational
+                -XX:+UseCompactObjectHeaders
+                -XX:+HeapDumpOnOutOfMemoryError
+                -XX:HeapDumpPath=/diag
+                -XX:+ExitOnOutOfMemoryError
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          volumeMounts:
+            - name: diag
+              mountPath: /diag
+      volumes:
+        - name: diag
+          emptyDir: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-br-and-self-ns
+spec:
+  podSelector:
+    matchLabels:
+      app: mes
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: br
+        - podSelector: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mes-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: mes
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: mes-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: mes
+  minReplicas: 5
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80

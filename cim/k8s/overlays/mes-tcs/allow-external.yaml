@@ -1,0 +1,15 @@
+# TCS 组：放行外部系统来源网段（示例 CIDR，上线前替换为厂内真实网段）
+# 外部系统必须配置固定 VIP（LoadBalancer/NodePort 对外地址）+ 自动重连，不配 Pod IP
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-external-systems
+spec:
+  podSelector:
+    matchLabels:
+      app: mes
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.60.0.0/16      # TODO: 替换为 EAP/EQP 侧真实来源网段

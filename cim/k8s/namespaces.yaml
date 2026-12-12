@@ -1,0 +1,127 @@
+# CIM K8s 平台级资源：Namespace 与 ResourceQuota
+# 用法：kubectl apply -f namespaces.yaml
+# 说明：Quota 上限 = 单实例 limit × 最大副本数 × 1.2（发布 surge 缓冲），按实际压测调整。
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mes-opi
+  labels:
+    group: opi
+    app-type: mes
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mes-tcs
+  labels:
+    group: tcs
+    app-type: mes
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mes-xms
+  labels:
+    group: xms
+    app-type: mes
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mes-rtd
+  labels:
+    group: rtd
+    app-type: mes
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: br
+  labels:
+    group: br
+    app-type: br
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: infra
+  labels:
+    app-type: infra
+---
+# ---- ResourceQuota：每组 MES ----
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: mes-quota
+  namespace: mes-opi
+spec:
+  hard:
+    requests.cpu: "24"
+    requests.memory: 96Gi
+    limits.cpu: "24"
+    limits.memory: 96Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: mes-quota
+  namespace: mes-tcs
+spec:
+  hard:
+    requests.cpu: "24"
+    requests.memory: 96Gi
+    limits.cpu: "24"
+    limits.memory: 96Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: mes-quota
+  namespace: mes-xms
+spec:
+  hard:
+    requests.cpu: "24"
+    requests.memory: 96Gi
+    limits.cpu: "24"
+    limits.memory: 96Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: mes-quota
+  namespace: mes-rtd
+spec:
+  hard:
+    requests.cpu: "24"
+    requests.memory: 96Gi
+    limits.cpu: "24"
+    limits.memory: 96Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: br-quota
+  namespace: br
+spec:
+  hard:
+    requests.cpu: "16"
+    requests.memory: 64Gi
+    limits.cpu: "16"
+    limits.memory: 64Gi
+---
+# ---- LimitRange：兜底单容器默认值 ----
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: mes-defaults
+  namespace: mes-opi
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "4"
+        memory: 6Gi
+      defaultRequest:
+        cpu: "2"
+        memory: 4Gi

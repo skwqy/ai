@@ -1,0 +1,21 @@
+# OPI 组差异：副本数、节点池钉扎、组 profile
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mes
+spec:
+  replicas: 6
+  template:
+    spec:
+      nodeSelector:
+        nodepool: mes-opi
+      tolerations:
+        - key: group
+          operator: Equal
+          value: opi
+          effect: NoSchedule
+      containers:
+        - name: mes
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: opi,k8s

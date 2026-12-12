@@ -1,0 +1,23 @@
+# TCS 组差异：副本数、节点池钉扎、组 profile、长连接排空窗口
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mes
+spec:
+  replicas: 6
+  template:
+    spec:
+      # 外部系统重连间隔较大时按实测调大（建议 120s 起步）
+      terminationGracePeriodSeconds: 120
+      nodeSelector:
+        nodepool: mes-tcs
+      tolerations:
+        - key: group
+          operator: Equal
+          value: tcs
+          effect: NoSchedule
+      containers:
+        - name: mes
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: tcs,k8s

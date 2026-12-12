@@ -1,0 +1,25 @@
+# mes-rtd overlay：RTD 组（Deployment 型，视 RTD 侧是否回调固定地址，当前按主动建连处理）
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: mes-rtd
+
+resources:
+  - ../../base/mes-deployment
+
+labels:
+  - pairs:
+      group: rtd
+    includeSelectors: true
+    includeTemplates: true
+
+images:
+  - name: harbor.cim.local/mes/mes-app
+    newName: harbor.cim.local/mes/mes-rtd
+    newTag: 1.0.0
+
+patches:
+  - path: patch.yaml
+    target:
+      kind: Deployment
+      name: mes

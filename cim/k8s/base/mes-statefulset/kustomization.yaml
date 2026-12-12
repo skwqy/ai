@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - mes.yaml
+
+labels:
+  - pairs:
+      app: mes
+    includeSelectors: true
+    includeTemplates: true
