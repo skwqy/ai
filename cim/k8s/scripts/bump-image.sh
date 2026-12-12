@@ -11,7 +11,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GROUP="${1:-}"
 TAG="${2:-}"
-KFILE="${SCRIPT_DIR}/../overlays/${GROUP}/kustomization.yaml"
+# mes 组清单在 ../mes/overlays/<group>/，其他应用在 ../<app>/
+case "${GROUP}" in
+  mes-*) KFILE="${SCRIPT_DIR}/../mes/overlays/${GROUP}/kustomization.yaml" ;;
+  *)     KFILE="${SCRIPT_DIR}/../${GROUP}/kustomization.yaml" ;;
+esac
 
 usage() { echo "用法: $0 <br|mes-opi|mes-tcs|mes-xms|mes-rtd> <new-tag>"; exit 1; }
 [[ -n "${GROUP}" && -n "${TAG}" ]] || usage

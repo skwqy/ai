@@ -4,24 +4,28 @@
 
 ## 目录结构
 
+按**应用分子目录**组织：MES 相关全部收在 `mes/` 下，其他应用（如 BR、后续新增的 EAP 网关、报表服务等）各自建独立子目录，共用根级 `scripts/` 与 `namespaces.yaml`。
+
 ```
 k8s/
 ├── namespaces.yaml          # 集群级：Namespace + ResourceQuota + LimitRange（手工执行一次）
-├── base/                    # 通用基线，组间差异不写在这里
-│   ├── mes-deployment/      #   MES Deployment 型（MES 主动建连外部系统的组）
-│   ├── mes-statefulset/     #   MES StatefulSet 型（外部系统连入长连接的组）
-│   └── br/                  #   BR（SM）基线
-├── overlays/                # 每组一个 overlay：Namespace、节点池、profile、镜像、副本数
-│   ├── mes-opi/             #   Deployment 型
-│   ├── mes-tcs/             #   StatefulSet 型 + 外部网段白名单（allow-external.yaml）
-│   ├── mes-xms/             #   StatefulSet 型 + 外部网段白名单（allow-external.yaml）
-│   ├── mes-rtd/             #   Deployment 型
-│   └── br/
-└── scripts/
+├── mes/                     # MES 应用（按外部系统分 4 组）
+│   ├── base/
+│   │   ├── mes-deployment/  #   Deployment 型基线（MES 主动建连外部系统的组）
+│   │   └── mes-statefulset/ #   StatefulSet 型基线（外部系统连入长连接的组）
+│   └── overlays/
+│       ├── mes-opi/         #   Deployment 型 + OPI 节点池
+│       ├── mes-tcs/         #   StatefulSet 型 + 外部网段白名单（allow-external.yaml）
+│       ├── mes-xms/         #   StatefulSet 型 + 外部网段白名单（allow-external.yaml）
+│       └── mes-rtd/         #   Deployment 型 + RTD 节点池
+├── br/                      # BR（SM）：单环境扁平结构（br.yaml + kustomization + patch）
+└── scripts/                 # 通用部署脚本（按 group 自动定位到对应应用目录）
     ├── precheck.sh          #   渲染校验 / dry-run / 组健康检查
     ├── deploy-group.sh      #   diff / apply / 金丝雀 / 解除灰度
     └── bump-image.sh        #   改写镜像 tag（GitOps 下由流水线调用）
 ```
+
+新增应用时的做法：仿照 `br/` 建独立子目录（或仿照 `mes/` 建 base/overlays 结构），并在 `scripts/` 三个脚本的 group 分支里加一条映射、在 `precheck.sh` 的 `TARGETS` 里追加渲染目标。
 
 ## 快速开始
 
@@ -53,7 +57,7 @@ kubectl apply -f namespaces.yaml
 
 ## 上线前必须完成的人工项（方案文档 5.7 节）
 
-1. **替换 TODO 网段**：`overlays/mes-tcs/allow-external.yaml`、`overlays/mes-xms/allow-external.yaml` 中的示例 CIDR 换成外部系统真实来源网段。
+1. **替换 TODO 网段**：`mes/overlays/mes-tcs/allow-external.yaml`、`mes/overlays/mes-xms/allow-external.yaml` 中的示例 CIDR 换成外部系统真实来源网段。
 2. **替换镜像地址**：各 overlay `kustomization.yaml` 中 `newName/newTag` 按实际 Harbor 仓库与版本调整。
 3. **节点池标签**：所有 patch 中的 `nodeSelector: nodepool: <组名>` 要求节点池打上对应 label，且 taint `group=<组名>:NoSchedule` 已配置。
 4. **长连接改造确认**（tcs/xms 组）：外部系统已配置固定 VIP + 自动重连；应用侧无单实例内存态。

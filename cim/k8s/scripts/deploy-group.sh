@@ -9,7 +9,13 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OVERLAY_ROOT="${SCRIPT_DIR}/../overlays"
+# 目录布局：mes 组在 ../mes/overlays/，其他应用（如 br）各自在 ../<app>/
+resolve_overlay() {
+  case "$1" in
+    mes-*) echo "${SCRIPT_DIR}/../mes/overlays/$1" ;;
+    *)     echo "${SCRIPT_DIR}/../$1" ;;
+  esac
+}
 
 usage() { echo "用法: $0 <group> <diff|apply|canary|uncanary> [partition]"; exit 1; }
 
@@ -22,7 +28,7 @@ case "${GROUP}" in
   *) usage ;;
 esac
 
-OVERLAY="${OVERLAY_ROOT}/${GROUP}"
+OVERLAY="$(resolve_overlay "${GROUP}")"
 NS="${GROUP}"
 
 [[ -d "${OVERLAY}" ]] || { echo "错误: overlay 不存在: ${OVERLAY}"; exit 1; }

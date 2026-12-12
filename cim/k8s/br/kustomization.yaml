@@ -1,14 +1,16 @@
-# br overlay：BR（SM），平台试点，先行上线验证
+# BR（SM）部署清单：单环境扁平结构，与 mes/ 目录平级
+# 其他应用（如 EAP 网关、报表服务等）可仿照本目录各自建独立子目录
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 namespace: br
 
 resources:
-  - ../../base/br
+  - br.yaml
 
 labels:
   - pairs:
+      app: br
       group: br
     includeSelectors: true
     includeTemplates: true

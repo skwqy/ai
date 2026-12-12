@@ -8,7 +8,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 K8S_ROOT="${SCRIPT_DIR}/.."
-OVERLAYS=(br mes-opi mes-tcs mes-xms mes-rtd)
+# 渲染校验范围：mes 组 overlays + 其他应用目录（br 等）
+TARGETS=(mes/overlays/mes-opi mes/overlays/mes-tcs mes/overlays/mes-xms mes/overlays/mes-rtd br)
 
 ACTION="${1:-}"
 GROUP="${2:-}"
@@ -18,13 +19,13 @@ banner() { echo "===============================================================
 render_all() {
   command -v kubectl >/dev/null || { echo "错误: 未找到 kubectl"; exit 1; }
   local fail=0
-  for g in "${OVERLAYS[@]}"; do
-    banner "渲染校验: overlays/${g}"
-    if kubectl kustomize "${K8S_ROOT}/overlays/${g}" > /dev/null 2>&1; then
+  for t in "${TARGETS[@]}"; do
+    banner "渲染校验: ${t}"
+    if kubectl kustomize "${K8S_ROOT}/${t}" > /dev/null 2>&1; then
       echo "OK"
     else
-      echo "FAIL: overlays/${g}"
-      kubectl kustomize "${K8S_ROOT}/overlays/${g}" > /dev/null
+      echo "FAIL: ${t}"
+      kubectl kustomize "${K8S_ROOT}/${t}" > /dev/null
       fail=1
     fi
   done
@@ -34,8 +35,12 @@ render_all() {
 
 dry_run_group() {
   [[ -n "${GROUP}" ]] || { echo "用法: $0 dry-run <group>"; exit 1; }
-  banner "服务端 dry-run: overlays/${GROUP}"
-  kubectl apply -k "${K8S_ROOT}/overlays/${GROUP}" --dry-run=server
+  case "${GROUP}" in
+    mes-*) T="${K8S_ROOT}/mes/overlays/${GROUP}" ;;
+    *)     T="${K8S_ROOT}/${GROUP}" ;;
+  esac
+  banner "服务端 dry-run: ${GROUP}"
+  kubectl apply -k "${T}" --dry-run=server
 }
 
 health_group() {
