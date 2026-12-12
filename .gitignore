@@ -1,2 +1,5 @@
 # WorkBuddy 内部项目数据（记忆/状态目录），不提交到仓库
 .workbuddy/
+
+# draw.io 编辑器自动备份文件，不提交
+.*.bkp
