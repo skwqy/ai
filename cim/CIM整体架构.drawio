@@ -1,0 +1,161 @@
+<mxfile host="Electron">
+  <diagram name="CIM整体架构" id="cim-arch-2026">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1260" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" style="text;html=1;align=left;fontSize=16;fontStyle=1;fontColor=light-dark(#1B1F24, #cfd3d7);" value="半导体晶圆厂 CIM 系统整体架构（分层视图：自下而上，数据自下流动，控制自上而下）">
+          <mxGeometry x="40" y="20" width="1160" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b1" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#EEF4FF, #171c25);strokeColor=light-dark(#9DB8F2, #3b5284);verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontSize=13;fontStyle=1;fontColor=light-dark(#1B1F24, #cfd3d7);" value="计划与供应链层（Plan &amp; Supply Chain）">
+          <mxGeometry x="40" y="80" width="920" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b1a" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="ERP（企业资源计划）">
+          <mxGeometry x="52" y="115" width="216" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b1b" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="Factory Planning / APS（排产）">
+          <mxGeometry x="278" y="115" width="216" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b1c" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="SCM（供应链管理）">
+          <mxGeometry x="504" y="115" width="216" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b1d" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="WMS（仓储管理）">
+          <mxGeometry x="730" y="115" width="216" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b2" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#EEF4FF, #171c25);strokeColor=light-dark(#9DB8F2, #3b5284);verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontSize=13;fontStyle=1;fontColor=light-dark(#1B1F24, #cfd3d7);" value="良率与质量分析层（Yield &amp; Analytics）">
+          <mxGeometry x="40" y="190" width="920" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="b2a" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="YMS 良率管理系统&#10;Defect · Bin · Inline · WIP · Parameter">
+          <mxGeometry x="52" y="225" width="216" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="b2b" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="缺陷/量测数据管理&#10;与 KLA、AOI 检查机联动">
+          <mxGeometry x="278" y="225" width="216" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="b2c" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="WAT / CP 良率分析">
+          <mxGeometry x="504" y="225" width="216" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="b2d" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="RTP 报表系统&#10;交付 · 质量 · 效率指标">
+          <mxGeometry x="730" y="225" width="216" height="55" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b3" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#EEF4FF, #171c25);strokeColor=light-dark(#9DB8F2, #3b5284);verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontSize=13;fontStyle=1;fontColor=light-dark(#1B1F24, #cfd3d7);" value="制造执行层（Execution）">
+          <mxGeometry x="40" y="310" width="920" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="b3a" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="MES 制造执行系统（车间大脑）&#10;Modeling · PRP · WIP · EQP · EDC · OCAP · RCP&#10;代表产品：Workstream / FAB300 / PROMIS / SiView">
+          <mxGeometry x="52" y="345" width="320" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="b3b" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="RTD 实时派工&#10;What Next / Where Next">
+          <mxGeometry x="382" y="345" width="190" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="b3c" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="RTS 排程&#10;Scheduling">
+          <mxGeometry x="582" y="345" width="180" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="b3d" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="AMA&#10;MES 自动化桥">
+          <mxGeometry x="772" y="345" width="174" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b4" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFF6E5, #221c10);strokeColor=light-dark(#E3A63C, #8a6d2f);verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontSize=13;fontStyle=1;fontColor=light-dark(#1B1F24, #cfd3d7);" value="工艺质量控制层（Process Quality · 设备工程系统 EES）　代表：Applied E3、KLA Catalyst、PDF Exensio">
+          <mxGeometry x="40" y="470" width="920" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="b4a" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #2a2314);strokeColor=light-dark(#E3A63C, #8a6d2f);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="RMS&#10;配方管理（参数边界卡控）">
+          <mxGeometry x="52" y="505" width="165" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="b4b" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #2a2314);strokeColor=light-dark(#E3A63C, #8a6d2f);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="FDC&#10;故障侦测（秒级 Trace 监控）">
+          <mxGeometry x="227" y="505" width="165" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="b4c" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #2a2314);strokeColor=light-dark(#E3A63C, #8a6d2f);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="R2R / APC&#10;跨工序参数自动调优">
+          <mxGeometry x="402" y="505" width="165" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="b4d" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #2a2314);strokeColor=light-dark(#E3A63C, #8a6d2f);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="SPC&#10;统计过程控制（CP/CPK）">
+          <mxGeometry x="577" y="505" width="165" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="b4e" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #2a2314);strokeColor=light-dark(#E3A63C, #8a6d2f);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="EPT&#10;设备绩效追踪">
+          <mxGeometry x="752" y="505" width="165" height="75" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b5" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#EEF4FF, #171c25);strokeColor=light-dark(#9DB8F2, #3b5284);verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontSize=13;fontStyle=1;fontColor=light-dark(#1B1F24, #cfd3d7);" value="数据采集层（Data Acquisition）">
+          <mxGeometry x="40" y="620" width="920" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b5a" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="EDA 设备数据采集（SEMI E116 / E134）">
+          <mxGeometry x="52" y="655" width="282" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b5b" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="Trace / Summary 数据">
+          <mxGeometry x="344" y="655" width="282" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b5c" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="设备状态管理（SEMI E10 六状态）">
+          <mxGeometry x="636" y="655" width="282" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b6" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#EEF4FF, #171c25);strokeColor=light-dark(#9DB8F2, #3b5284);verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontSize=13;fontStyle=1;fontColor=light-dark(#1B1F24, #cfd3d7);" value="设备自动化层（Equipment Automation）">
+          <mxGeometry x="40" y="730" width="920" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="b6a" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="EAP 设备自动化程序（SECS/GEM 桥梁）">
+          <mxGeometry x="52" y="765" width="280" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b6b" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="MCS 物料控制（AMHS 调度）">
+          <mxGeometry x="352" y="765" width="280" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b6c" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="Recipe 下载 / 远程控制 / 报警">
+          <mxGeometry x="652" y="765" width="280" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b7" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#EEF4FF, #171c25);strokeColor=light-dark(#9DB8F2, #3b5284);verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontSize=13;fontStyle=1;fontColor=light-dark(#1B1F24, #cfd3d7);" value="设备层（Equipment）">
+          <mxGeometry x="40" y="850" width="920" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="b7a" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="工艺设备（光刻 / 刻蚀 / CVD / CMP…）">
+          <mxGeometry x="52" y="885" width="282" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b7b" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="量测与检测设备（Metrology / AOI）">
+          <mxGeometry x="344" y="885" width="282" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="b7c" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF, #232b36);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="AMHS 执行设备（OHT / Stocker / AGV）">
+          <mxGeometry x="636" y="885" width="282" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="r1" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#EEF4FF, #171c25);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="OPI 操作界面&#10;工程师工作台&#10;（Web · 客户端 · 大屏）">
+          <mxGeometry x="990" y="190" width="210" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=light-dark(#EEF4FF, #171c25);strokeColor=light-dark(#9DB8F2, #3b5284);fontSize=12;fontColor=light-dark(#1B1F24, #cfd3d7);" value="数据库 / 数据中台&#10;&#10;关系库（Oracle 等）&#10;时序数据库&#10;大数据平台&#10;AI / 机器学习平台">
+          <mxGeometry x="990" y="490" width="210" height="300" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" parent="1" edge="1" source="b1" target="b2" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1.25;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" parent="1" edge="1" source="b2" target="b3" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1.25;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" parent="1" edge="1" source="b3" target="b4" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1.25;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" parent="1" edge="1" source="b4" target="b5" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1.25;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" parent="1" edge="1" source="b5" target="b6" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1.25;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" parent="1" edge="1" source="b6" target="b7" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1.25;fontSize=11;fontColor=light-dark(#5A626E, #949ba5);labelBackgroundColor=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="SECS/GEM（SEMI E4 / E5 / E37 / E30）通信">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="er1" parent="1" edge="1" source="b2" target="r1" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;dashed=1;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="er2" parent="1" edge="1" source="b3" target="r1" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;dashed=1;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="er3" parent="1" edge="1" source="b4" target="r2" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;dashed=1;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="er4" parent="1" edge="1" source="b5" target="r2" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;dashed=1;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="er5" parent="1" edge="1" source="b6" target="r2" style="endArrow=classic;startArrow=classic;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;dashed=1;strokeColor=light-dark(#8A94A6, #676f7f);strokeWidth=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
