@@ -177,9 +177,46 @@ E3（FDC/SPC）——违规/失控事件——→ 300works 触发 OCAP/Hold
 - **PROMIS**：4–8 英寸厂的存量主力；
 - **FAB300**：以"无需编程即可部署自有业务规则"为卖点，与 300works 并行运营（300Works 主打 Full-Auto 开箱方案，FAB300 主打业务规则自定义部署）。
 
+## 4.4 消息总线的技术实现：从 TibRV 到 Pulsar
+
+前面说"四领域经消息总线集成"，那这条总线用的到底是什么中间件？"同步实时通信"又是怎么实现的？这节拆开讲。
+
+### 两代总线：老的是 TIBCO Rendezvous，新的是 Apache Pulsar
+
+**第一代（Legacy）**：据 Applied 官方发布的总线迁移案例，存量晶圆厂的 CIM 环境里并行跑着三套消息技术——**TIBCO Rendezvous（TibRV）作为主中间件、JMS（Java 应用访问总线的标准 API 封装层）、Kafka（流场景补充）**，彼此靠消息桥（bridge）互联。这条血统可以追溯到 FASTech 时代 CellWorks 配套的自家 MBX 消息中间件，到 Brooks/AMAT 时代收敛到商用标准件 TibRV 上。
+
+**第二代（现在）**：Applied 已推出 **SmartFactory Message Bus Adapter（SFMBA），基于 Apache Pulsar + 自研适配器**。德州仪器李海 12 寸厂案例：30+ 个 CIM 系统（含 300Works、E3、APF 与自研系统）经"TibRV↔Pulsar 双模开关"逐系统灰度切换迁到统一 Pulsar，TLS + JWT 加固，消息桥全部退役。
+
+### "同步实时通信"是怎么叠加出来的
+
+关键认知：**发布/订阅总线本质是异步的，"同步"是在异步之上用 Request-Reply 模式实现的**：
+
+```
+请求方                          总线                        应答方
+  │ 发布请求到 subject X          │                            │
+  │ （消息头带动态 inbox 地址     │──多播投递──────────────→   │
+  │  + correlation ID）          │                            │
+  │ 阻塞监听自己的 inbox（带超时） │                            │
+  │                              │     ←──发布应答到 inbox────│
+  │ ←─────按 correlation ID 配对，返回调用方──────────         │
+```
+
+每次请求动态生成一个临时 inbox subject 作为"回信地址"，请求方阻塞等待 + 超时控制——调用方视角是一次同步 RPC，底层仍走总线。CIM 里的实际分工：**事件类**（批次移动、报警、数据上报）走异步 pub/sub 广播；**决策类**（RTD 问"下一批做什么"、E3 核对 Recipe、APC 查参数）走同步 request/reply。
+
+**"实时"的物理基础**是 TibRV 的无存储转发架构：每台主机一个 rvd daemon，消息走 TRDP/UDP IP 多播直接扇出到订阅者，端到端毫秒级以下——代价是 best-effort（尽力而为）语义。可靠性需要处再用 **Certified Messaging（CM）**补：台账（ledger）+ 确认 + 重发 + 有序交付。
+
+### 为什么后来换 Pulsar：两个结构性教训
+
+1. **best-effort 会丢消息**：TibRV 多播的"快"以"尽力而为"为代价，fab 里丢消息 = 决策依据缺失。Pulsar 的 at-least-once 保证 + BookKeeper 持久化存储（broker/bookie 分离）把消息丢失降到几乎为零——用微小的持久化开销换确定性；
+2. **三套并存 + 消息桥是技术债**：任何改动都要过桥，又慢又贵。统一 Pulsar 后一个平台覆盖队列 + 流两种模型（统一 API）、百万级主题（每台设备/传感器一个主题）、多租户、地理复制（跨厂/云同步）。SFMBA 适配器的价值是让 30+ 个应用不改业务逻辑就完成切换——**替换的是管道，不动房间**。
+
+### 设计哲学
+
+SmartFactory 总线始终贯彻一条原则：**领域内各系统各自为王，跨领域的"决策流"全部压到总线一条通道上**——这正是本章"领域内紧、领域间总线松"的物理实现。对比 SiView 路线（模块间 CORBA 点对点 + HAS 统一编排）可以看到两种集成哲学：AMAT 用"总线换灵活性"，IBM 用"预集成换确定性"。
+
 ### 本章小结
 
-300works 在 SmartFactory 中是"制造执行极"，四领域经消息总线集成、E3 直连实现工艺闭环；周边 Material Control/Monitor/Alarm/Asset Trace/ATP 等组件按需拼装。AMAT 架构的本质是"领域内紧、领域间总线松"。
+300works 在 SmartFactory 中是"制造执行极"，四领域经消息总线集成、E3 直连实现工艺闭环；周边 Material Control/Monitor/Alarm/Asset Trace/ATP 等组件按需拼装。总线实现上，老一代以 TibRV 多播承载实时性、以 Request-Reply 模式叠加同步语义（CM 补可靠性），新一代迁移到 Apache Pulsar（SFMBA 适配器）换取持久化确定交付与统一平台。AMAT 架构的本质是"领域内紧、领域间总线松"。
 
 ---
 
