@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 374" width="680" height="374" style="max-width:100%;height:auto" role="img">
+  <title>Java 与 Rust 并发模型对比</title>
+  <desc>左侧 Java 以共享内存加锁为主，靠程序员写 synchronized，JDK 21 起有虚拟线程；右侧 Rust 用 Send/Sync 在编译期检查线程安全，鼓励所有权转移与消息传递，共享时用 Arc 加 Mutex，async 需要第三方运行时。</desc>
+  <rect x="0" y="0" width="680" height="374" fill="#ffffff" stroke="#d0d7de"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+    <defs>
+      <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <text x="340" y="26" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">并发：运行时约定 vs 编译期保证</text>
+
+    <!-- Java -->
+    <rect x="24" y="44" width="304" height="306" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="176" y="68" text-anchor="middle" font-size="13" font-weight="500" fill="#1f2328">Java：共享内存 + 锁</text>
+    <rect x="44" y="86" width="264" height="46" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="176" y="103" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">对象默认共享可变</text>
+    <text x="176" y="119" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">数据竞争靠程序员避免</text>
+    <line x1="176" y1="132" x2="176" y2="154" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="44" y="156" width="264" height="46" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="176" y="173" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">synchronized / ReentrantLock</text>
+    <text x="176" y="189" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">java.util.concurrent</text>
+    <line x1="176" y1="202" x2="176" y2="224" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="44" y="226" width="264" height="46" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="176" y="243" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">JDK 21：虚拟线程</text>
+    <text x="176" y="259" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">大量阻塞 I/O 吞吐提升</text>
+    <rect x="44" y="288" width="264" height="48" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="56" y="307" font-size="11" fill="#1f2328">+ JUC 生态成熟，虚拟线程轻量</text>
+    <text x="56" y="325" font-size="11" fill="#59636e">− 共享可变状态本质未变</text>
+
+    <!-- Rust -->
+    <rect x="352" y="44" width="304" height="306" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="504" y="68" text-anchor="middle" font-size="13" font-weight="500" fill="#1f2328">Rust：类型系统保证线程安全</text>
+    <rect x="372" y="86" width="264" height="46" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="504" y="103" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">Send / Sync 标记 trait</text>
+    <text x="504" y="119" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">不满足则跨线程编译不过</text>
+    <line x1="504" y1="132" x2="504" y2="154" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="372" y="156" width="264" height="46" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="504" y="173" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">首选：所有权转移 / 消息传递</text>
+    <text x="504" y="189" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">std::sync::mpsc::channel</text>
+    <line x1="504" y1="202" x2="504" y2="224" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="372" y="226" width="264" height="46" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="504" y="243" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">共享时：Arc + Mutex / 原子类型</text>
+    <text x="504" y="259" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">async/await 内置，runtime 第三方</text>
+    <rect x="372" y="288" width="264" height="48" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="384" y="307" font-size="11" fill="#1f2328">+ 编译期消除数据竞争</text>
+    <text x="384" y="325" font-size="11" fill="#59636e">− async 生态需组合多个 crate</text>
+
+    <text x="24" y="366" font-size="11" fill="#59636e">共同点：都支持 OS 线程与线程池；差异在于 Rust 把"哪块状态可以跨线程"变成类型约束，Java 留给运行时与规约。</text>
+  </g>
+</svg>

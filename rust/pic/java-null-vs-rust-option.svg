@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 400" width="680" height="400" style="max-width:100%;height:auto" role="img">
+  <title>Java null 与 Rust Option 的处理流程对比</title>
+  <desc>上半部分展示 Java 中引用默认可能为 null，缺少编译期检查，最终在运行时抛出 NullPointerException；下半部分展示 Rust 用 Option 类型表达可能为空，编译器强制处理 None 分支，且 Option 与引用同样大小。</desc>
+  <rect x="0" y="0" width="680" height="400" fill="#ffffff" stroke="#d0d7de"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+    <defs>
+      <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <text x="340" y="26" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">NULL 场景：隐式空值 vs 显式类型</text>
+
+    <!-- Java 流程 -->
+    <text x="24" y="58" font-size="13" font-weight="500" fill="#1f2328">Java：引用类型隐含有 null</text>
+    <rect x="24" y="70" width="118" height="50" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="83" y="89" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">User user</text>
+    <text x="83" y="105" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">= findUser(id)</text>
+    <line x1="142" y1="95" x2="176" y2="95" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="178" y="70" width="150" height="50" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="253" y="89" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">签名看不出</text>
+    <text x="253" y="105" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">可能为 null？</text>
+    <line x1="328" y1="95" x2="362" y2="95" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="364" y="70" width="140" height="50" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="434" y="89" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">若未写判空</text>
+    <text x="434" y="105" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">user.getName()</text>
+    <line x1="504" y1="95" x2="538" y2="95" stroke="#bf8700" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#arrowhead)"/>
+    <rect x="540" y="70" width="116" height="50" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="598" y="89" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">运行时</text>
+    <text x="598" y="105" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">NullPointerException</text>
+    <text x="24" y="142" font-size="11" fill="#59636e">补救：Optional 只是库类，@Nullable 只是注解，都无法真正强制；null 检查散落各处仍会遗漏。</text>
+
+    <line x1="24" y1="164" x2="656" y2="164" stroke="#d0d7de" stroke-width="1" fill="none"/>
+
+    <!-- Rust 流程 -->
+    <text x="24" y="192" font-size="13" font-weight="500" fill="#1f2328">Rust：Option&lt;T&gt; 把"可能没有"写进类型</text>
+    <rect x="24" y="206" width="130" height="54" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="89" y="225" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">find_user(id)</text>
+    <text x="89" y="242" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">-&gt; Option&lt;String&gt;</text>
+    <line x1="154" y1="233" x2="188" y2="233" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="190" y="206" width="160" height="54" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="270" y="225" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">编译器强制</text>
+    <text x="270" y="242" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">处理 Some / None</text>
+    <line x1="350" y1="233" x2="384" y2="233" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="386" y="206" width="270" height="54" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="521" y="224" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">match / if let / ? / unwrap_or</text>
+    <text x="521" y="242" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">漏掉 None 分支 → 编译不过</text>
+
+    <!-- 三种处理写法 -->
+    <rect x="24" y="278" width="200" height="80" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="124" y="298" text-anchor="middle" font-size="11" font-weight="500" fill="#1f2328">写法一：match</text>
+    <text x="36" y="318" font-size="11" fill="#1f2328">Some(name) =&gt; name,</text>
+    <text x="36" y="336" font-size="11" fill="#1f2328">None =&gt; "anonymous"</text>
+    <rect x="240" y="278" width="200" height="80" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="340" y="298" text-anchor="middle" font-size="11" font-weight="500" fill="#1f2328">写法二：?</text>
+    <text x="252" y="318" font-size="11" fill="#1f2328">let name = f(id)?;</text>
+    <text x="252" y="336" font-size="11" fill="#59636e">None 时提前返回</text>
+    <rect x="456" y="278" width="200" height="80" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="556" y="298" text-anchor="middle" font-size="11" font-weight="500" fill="#1f2328">写法三：组合子</text>
+    <text x="468" y="318" font-size="11" fill="#1f2328">.map(|s| s.len())</text>
+    <text x="468" y="336" font-size="11" fill="#1f2328">.unwrap_or(0)</text>
+
+    <text x="24" y="380" font-size="11" fill="#59636e">实测（64 位）：size_of::&lt;&amp;u64&gt; = 8，size_of::&lt;Option&lt;&amp;u64&gt;&gt; = 8 —— 空指针优化让安全零额外空间成本。</text>
+  </g>
+</svg>

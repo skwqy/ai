@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 388" width="680" height="388" style="max-width:100%;height:auto" role="img">
+  <title>Java GC 与 Rust 所有权内存管理对比</title>
+  <desc>左侧展示 Java 对象在堆上、由 GC 在不确定时刻回收，清理依赖 finally 或 try-with-resources；右侧展示 Rust 值有唯一所有者，作用域结束由 Drop 确定性析构，同一时刻只能有一个可变借用或多个不可变借用。</desc>
+  <rect x="0" y="0" width="680" height="388" fill="#ffffff" stroke="#d0d7de"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+    <defs>
+      <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <text x="340" y="26" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">内存管理：运行时回收 vs 编译期确定析构</text>
+
+    <!-- Java -->
+    <rect x="24" y="44" width="304" height="324" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="176" y="68" text-anchor="middle" font-size="13" font-weight="500" fill="#1f2328">Java：GC 托管堆内存</text>
+    <rect x="44" y="86" width="120" height="46" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="104" y="103" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">引用变量</text>
+    <text x="104" y="119" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">指向堆对象</text>
+    <line x1="104" y1="132" x2="104" y2="154" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="44" y="156" width="120" height="46" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="104" y="173" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">堆上的对象</text>
+    <text x="104" y="189" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">对象头 + 数据</text>
+    <line x1="164" y1="179" x2="200" y2="179" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="202" y="152" width="106" height="54" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="255" y="170" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">GC</text>
+    <text x="255" y="188" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">G1 / ZGC</text>
+    <text x="44" y="226" font-size="11" fill="#1f2328">回收时点不确定（GC 决定）→ 可能有短暂停顿</text>
+    <text x="44" y="246" font-size="11" fill="#1f2328">资源清理靠 finally / try-with-resources</text>
+    <rect x="44" y="262" width="264" height="88" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="56" y="282" font-size="11" font-weight="500" fill="#1f2328">优势与代价</text>
+    <text x="56" y="300" font-size="11" fill="#1f2328">+ 不用手动释放，开发快</text>
+    <text x="56" y="318" font-size="11" fill="#1f2328">+ 生态成熟、调优手段多</text>
+    <text x="56" y="336" font-size="11" fill="#59636e">− GC 停顿、内存占用高</text>
+
+    <!-- Rust -->
+    <rect x="352" y="44" width="304" height="324" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="504" y="68" text-anchor="middle" font-size="13" font-weight="500" fill="#1f2328">Rust：所有权 + 借用 + Drop</text>
+    <rect x="372" y="86" width="264" height="46" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="504" y="103" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">值有唯一所有者（栈或堆）</text>
+    <text x="504" y="119" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">移动 = 转移所有权，原绑定失效</text>
+    <line x1="504" y1="132" x2="504" y2="154" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="372" y="156" width="264" height="46" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="504" y="173" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">借用：&amp;T 多个 / &amp;mut T 独占</text>
+    <text x="504" y="189" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">二者不能共存，编译期检查</text>
+    <line x1="504" y1="202" x2="504" y2="224" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="372" y="226" width="264" height="46" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="504" y="243" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">离开作用域 → Drop 析构</text>
+    <text x="504" y="259" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">时点确定，无需 finally</text>
+    <rect x="372" y="286" width="264" height="64" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="384" y="305" font-size="11" font-weight="500" fill="#1f2328">优势与代价</text>
+    <text x="384" y="322" font-size="11" fill="#1f2328">+ 无 GC 停顿、内存占用接近 C</text>
+    <text x="384" y="340" font-size="11" fill="#59636e">− 学习所有权/生命周期有成本</text>
+
+    <text x="24" y="380" font-size="11" fill="#59636e">关键点：借用检查把悬垂指针、双重释放、迭代器失效等整类 bug 消灭在编译期，运行时零成本。</text>
+  </g>
+</svg>

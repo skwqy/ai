@@ -1,0 +1,693 @@
+# Rust 学习记录
+
+> **文档形式**：Markdown 主文档 + `pic/` 子目录存 SVG 图片。SVG 是矢量文本，放大不失真、可直接编辑，GitHub / RustRover / 常见 Markdown 预览器都能显示；后续问题继续往下追加即可。若是标准流程图，也可以改用 Mermaid 代码块，这里保留 SVG 是为了还原原图的样式。
+>
+> 图片路径：`pic/borrow-write-lock.svg`（问题 1）、`pic/area-borrow-vs-move.svg`（问题 2）、`pic/ownership-checklist.svg`（问题 2 补充）、`pic/big-array-value-vs-ref.svg`（问题 2 补充 2）、`pic/char-utf8-compare.svg`（问题 3）、`pic/closure-param-vs-capture.svg`（问题 4）、`pic/enum-message-size.svg`（问题 5）
+
+## 问题 1：`change(&mut s)` 时，`s` 和 `&mut s` 是不是两个变量都能修改 `s`？
+
+- 记录日期：2026-12-19
+- 参考文档：<https://kaisery.github.io/trpl-zh-cn/ch04-02-references-and-borrowing.html>
+- 复现环境：`rustc 1.100.1 (20ddd0171 2026-11-25)`，edition 2024
+
+### 问题代码
+
+```rust
+fn main() {
+    let mut s = String::from("hello");
+    change(&mut s);
+}
+
+fn change(some_string: &mut String) {
+    some_string.push_str(", world");
+}
+```
+
+### 结论
+
+**不是“两个变量同时都能修改”。** 这里确实有两个绑定（`s` 和 `some_string`），但只有一个 `String` 值。`&mut s` 不是复制出一个可修改的副本，而是把对同一个 `String` 的**独占写入权临时移交**给 `some_string`；调用期间 `s` 被冻结，既不能写也不能读。函数返回后借用结束，`s` 才恢复访问权，所以最终打印 `hello, world`。
+
+### 图：写入权移交时间线
+
+![可变借用的写入权移交时间线](pic/borrow-write-lock.svg)
+
+### 分阶段理解
+
+1. `let mut s = String::from("hello");`：`s` 拥有这个 `String`；`mut` 表示这个绑定可以被修改、可以被可变借用，并不表示此刻存在第二个写入者。
+2. `change(&mut s);`：创建可变借用。`some_string` 拥有的是“引用”这个小值，它借到了指向同一个 `String` 的独占写入权。
+3. 调用期间：`some_string.push_str(", world")` 修改的仍是同一个 `String`。此时 `main` 里的 `s` 连读都不行，因为读也是一种借用。
+4. 返回后：`some_string` 离开作用域，借用结束（精确规则是引用的生命周期到它**最后一次使用**为止，即 NLL），`s` 重新获得完整访问权。
+
+### 实测：违反规则会怎样
+
+原代码编译运行正常，输出：
+
+```text
+hello, world
+```
+
+若借用未结束就使用 `s`（读也不行）：
+
+```rust
+let mut s = String::from("hello");
+let r = &mut s;
+println!("{s}");        // error[E0502]: 不可变借用与可变借用冲突
+r.push_str(", world");
+```
+
+若同时创建两个可变借用：
+
+```rust
+let mut s = String::from("hello");
+let r1 = &mut s;
+let r2 = &mut s;        // error[E0499]: 同一时刻不能多次可变借用
+r1.push_str("a");
+r2.push_str("b");
+```
+
+### 对应文档规则
+
+> 在任意给定时间，**要么**只能有一个可变引用，**要么**只能有多个不可变引用。  
+> 引用必须始终有效。
+
+目的是在编译期阻止数据竞争。Rust 不在运行时检查借用，所以这份独占性是零运行时成本的。
+
+### 两个易混点
+
+- `let mut s` 里的 `mut` 是**绑定的可变性**；`&mut String` 是**可变借用**。如果 `s` 没写 `mut`，取 `&mut s` 会报 E0596。
+- `fn change(some_string: &mut String)` 不需要写成 `mut some_string`。`push_str` 接收 `&mut self`，而 `some_string` 本身已经是 `&mut String`。只有想让这个引用**改指向另一个 `String`** 时，才需要 `mut some_string`。
+
+### 类比
+
+`s` 是房主，`&mut s` 是把唯一一把钥匙临时借给 `change`。借出期间房主不能进屋，也不能再把钥匙借给别人；朋友用完归还，房主才重新获得访问权。这就是“独占可变借用”——编译期检查，运行时没有锁。
+
+---
+
+## 问题 2：`Rectangle` 在栈上，`area` 为什么用 `&Rectangle` 而不是 `Rectangle`？
+
+- 记录日期：2026-12-19
+- 参考文档：<https://kaisery.github.io/trpl-zh-cn/ch05-02-example-structs.html>
+- 复现环境：`rustc 1.100.1 (20ddd0171 2026-11-25)`，edition 2024
+
+### 问题代码
+
+```rust
+struct Rectangle {
+    width: u32,
+    height: u32,
+}
+
+fn main() {
+    let rect1 = Rectangle {
+        width: 30,
+        height: 50,
+    };
+    println!(
+        "The area of the rectangle is {} square pixels.",
+        area(&rect1)
+    );
+}
+
+fn area(rectangle: &Rectangle) -> u32 {
+    rectangle.width * rectangle.height
+}
+```
+
+### 结论
+
+**借用的首要原因是保留所有权，而不是性能。** `area` 只需要读 `width` 和 `height`，不需要拥有 `rect1`；写成 `&Rectangle` 后，`main` 仍是 `rect1` 的所有者，调用结束还能继续使用它。如果写成 `area(rect1)`，由于 `Rectangle` 没有实现 `Copy`，`rect1` 会被**移动**进函数，之后 `main` 再用它就报 E0382。
+
+“在栈上”不改变判断：栈上值的传参同样会发生所有权转移；借用只是把只读访问临时借出去，不发生转移。
+
+### 图：传值与借用的区别
+
+![传值与借用：栈上 Rectangle 的两种传递方式](pic/area-borrow-vs-move.svg)
+
+### 分阶段理解
+
+1. `let rect1 = Rectangle { ... };`：在 `main` 的栈帧里创建实例，`rect1` 是它的所有者。`Rectangle` 未派生 `Copy`，所以赋值或按值传参都会移动它。
+2. `area(&rect1);`：创建的是不可变借用。函数拿到一个**指向同一对象**的引用，不是新对象，也没有所有权转移。
+3. `rectangle.width`：通过引用访问字段。TRPL 原文特别说明：**访问对结构体的引用的字段不会移动字段的所有权**，因此读结构体字段时经常用引用。
+4. 函数返回后借用结束，`main` 仍然拥有 `rect1`，后续代码可以正常访问。
+
+### 实测
+
+按值传参后再使用 `rect1`：
+
+```rust
+#[derive(Debug)]
+struct Rectangle { width: u32, height: u32 }
+
+fn main() {
+    let rect1 = Rectangle { width: 30, height: 50 };
+    println!("{}", area(rect1));
+    println!("{:?}", rect1);   // 这里会报错
+}
+fn area(rectangle: Rectangle) -> u32 { rectangle.width * rectangle.height }
+```
+
+编译诊断（关键行）：
+
+```text
+error[E0382]: borrow of moved value: `rect1`
+  --> src/main.rs:6:22
+  |
+5 |     println!("{}", area(rect1));
+  |                         ----- value moved here
+6 |     println!("{:?}", rect1);
+  |                      ^^^^^ value borrowed here after move
+  |
+note: consider changing this parameter type in function `area` to borrow instead if owning the value isn't necessary
+```
+
+若给 `Rectangle` 加 `#[derive(Clone, Copy)]`，按值传参就合法，调用后 `rect1` 仍可用，但这是“复制了 8 字节”，不是零成本；结构体变大后复制成本随之上升。
+
+大小实测（64 位）：
+
+```text
+Rectangle  = 8 bytes
+&Rectangle = 8 bytes
+```
+
+所以在这个具体例子里，传值和借用的**字节搬运成本几乎一样**；差别主要在所有权语义，而不是性能。
+
+### 对应文档规则
+
+> 我们希望借用结构体而不是获取它的所有权，这样 `main` 函数就可以保持 `rect1` 的所有权并继续使用它，所以这就是为什么在函数签名和调用的地方会有 `&`。
+>
+> 访问对结构体的引用的字段不会移动字段的所有权，这就是为什么你经常看到对结构体的引用。
+
+### 易混点
+
+- “栈上对象复制很便宜”不等于“应该传值”。Rust 里传值默认意味着**移动**，改变的是所有权归属，这比几个字节更重要。
+- `&Rectangle` 不是把栈上的结构体复制到别处，只是一个指向原对象的引用（指针）。你写 `rectangle.width` 而不是 `(*rectangle).width`，是自动解引用在起作用。
+- 函数只读 → `&T`；函数要修改 → `&mut T`；函数要消费/转移这个值（比如把它放进另一个集合）→ `T`。
+
+### 类比
+
+把 `Rectangle` 想成一张纸质表格：`area(rect1)` 是把**原件**交给函数，`main` 手里就没了；`area(&rect1)` 是把表格指给函数看一眼，原件仍留在 `main` 手里，看完还能继续用。
+
+### 补充：什么样的对象需要考虑所有权
+
+![是否需要关心所有权的三个判断问题](pic/ownership-checklist.svg)
+
+**先纠正一个说法**：Rust 里**每个值都有且只有一个所有者**，不存在“不需要考虑所有权的对象”。所谓“不用考虑”，只意味着所有权转移对当前代码**没有可观察影响**——要么类型实现了 `Copy`，转移只是复制位模式；要么你主动放弃原值，之后不再用它。
+
+**需要认真考虑所有权的对象 / 场景：**
+
+1. **非 `Copy` 类型**：移动后原绑定立即失效。典型如 `String`、`Vec<T>`、`Box<T>`、`HashMap`、未派生 `Copy` 的自定义 `struct` / `enum`。
+2. **拥有堆资源或系统资源的类型**：`String`/`Vec` 拥有堆缓冲区，`File`/`TcpStream`/`MutexGuard`/`JoinHandle` 拥有文件句柄、锁或线程。所有权决定**谁在何时析构/释放**，这比字节数重要得多。
+3. **需要跨作用域存活**：要把值放进集合、作为返回值交出、`move` 进线程或闭包、存进结构体长期持有，都必须显式转移所有权。
+4. **析构有副作用**：锁守卫、文件锁、连接等，提前 drop 会释放锁或关闭连接，所有权转移会改变副作用发生的时机。
+5. **大数组即使 `Copy` 也要留意**：`[T; N]` 在 `T: Copy` 时是 `Copy`，按值传参会复制整块数据（例如 `[u8; 4096]` 复制 4 KiB），此时借用更划算。
+
+**基本不用纠结的场景：**
+
+1. **`Copy` 类型**：整数、浮点、`bool`、`char`、裸指针，以及显式 `#[derive(Copy, Clone)]` 的小结构体。传值后原绑定仍可用。
+2. **引用 `&T` / `&mut T`** 本身是 `Copy` 的：把引用传来传去不会“用掉”引用；但被引用对象仍然只有一个所有者。
+3. **调用后确实不再需要原值**：这时直接传值是合理的，不必强行借用。
+4. **零大小类型**（`()`、`PhantomData<T>`）：没有资源，复制没有成本，所有权判断对代码几乎无影响。
+
+**判断三步（对应上图）：**
+
+1. 类型实现 `Copy` 吗？是 → 传值即可，原绑定仍可用。
+2. 否；调用后还要用原值吗？是 → 用 `&T` 借用，所有权留在调用方。
+3. 否；要把值转移/长期保存吗？是 → 传值 `T`（移动），原绑定失效；如果只是临时读一下，借用通常更清晰。
+
+**回到问题 2**：根源就在这里——`Rectangle` 只有两个 `u32` 字段，看起来像“天生该 Copy 的小对象”，但 Rust **不会自动为自定义 `struct` 派生 `Copy`**，它默认非 `Copy`。而我们又想在 `area(&rect1)` 之后继续用 `rect1`，所以必须借用。如果加上 `#[derive(Clone, Copy)]`，按值传参就合法，所有权转移变得无感——这正是“需要考虑”与“不需要考虑”的分界线。
+
+### 补充 2：传值拷贝、传引用不拷贝，和 C++ 引用是一个概念吗？
+
+![大数组传值与传引用的拷贝代价](pic/big-array-value-vs-ref.svg)
+
+**结论**：你对拷贝代价的理解是对的；但 Rust 的 `&T` 和 C++ 的 `T&` **形似而神不似**——目的相同（避免拷贝、别名访问已有对象），约束完全不同。
+
+**实测数据（64 位，rustc 1.100.1）：**
+
+```text
+[u8; 4096]  = 4096 bytes
+&[u8; 4096] = 8 bytes
+let b = a; 之后 a[0] 仍可读  →  数组确实是 Copy
+```
+
+**为什么传引用省拷贝**
+
+- 传值：把整个 4096 字节的值放进被调函数的新栈帧，形成一个**独立副本**；被调函数改它不会影响调用方。
+- 传引用：只复制一个 8 字节指针，指向**原来那个**数组，没有数据副本。
+- 但要区分**语义**和**实际机器码**：优化器在 `-O2` 且函数内联时，可能把按值传参的拷贝优化掉。所以“省 4 KiB”是 API 层面确定的语义差异，不一定等于运行时真的少了 4 KiB 内存写入——要下性能结论必须测量。
+
+**栈上对象可以被引用吗？可以，而且最常见**
+
+`&rect1`、`&[u8; 4096]` 引用的都是栈上的局部变量。引用只是一个地址，不在乎对象在栈、堆还是静态区。Rust 绝大多数借用都发生在栈上。
+
+唯一约束是**生命周期**：引用不能比被引用对象活得更久。实测：
+
+```rust
+fn bad() -> &[u8; 4096] {   // error[E0106]: missing lifetime specifier
+    let a = [0u8; 4096];
+    &a
+}
+
+fn bad2() -> &'static [u8; 4096] { // error[E0515]: cannot return reference to local variable
+    let a = [0u8; 4096];
+    &a
+}
+```
+
+这就是 C++ 最容易踩坑、而 Rust 在编译期就挡住的地方。
+
+**Rust `&T` 与 C++ `T&` 对比**
+
+| 维度 | Rust `&T` / `&mut T` | C++ `T&` / `const T&` |
+|------|----------------------|------------------------|
+| 目的 | 避免拷贝、别名访问 | 相同 |
+| 本质 | 一个**有大小的值**（指针），`size_of::<&T>() == usize`，可存进结构体、可返回 | 不是对象，只是别名；`sizeof(T&)` 等于 `sizeof(T)`，不能重新绑定，不能直接放容器 |
+| 所有权 | 不拥有；所有权另有其主，借用检查保证 | 不拥有；语言不跟踪所有权，靠 RAII 和程序员约定 |
+| 别名 | 多个 `&T` 可以；`&mut T` 与其他别名互斥，**编译期拒绝** | 可自由别名，编译器不阻止；数据竞争/UB 靠程序员避免 |
+| 生命周期 | 编译器保证不会悬垂 | 可以轻易悬垂（如返回局部引用） |
+| 不可变 | `&T` 是深层只读；要内部可变必须显式用 `Cell`/`RefCell`/锁 | `const T&` 是浅层 const，可被 `mutable` 成员或 `const_cast` 打破 |
+| 默认传参 | 默认**移动**；`Copy` 类型才复制 | 默认**拷贝**，要 `std::move` 才移动 |
+
+**一句话总结**：都是“借用而不是复制”，但 Rust 把借用的别名规则、生命周期和只读性都编码进类型系统并在编译期检查；C++ 引用更像是给现有对象起了个别名，自由度更高，代价是这些约束要程序员自己维护。
+
+---
+
+## 问题 3：`char` 只能表示 ASCII 吗？底层是 UTF-8 吗？为什么还能直接比较大小？
+
+- 记录日期：2026-12-20
+- 参考文档：<https://kaisery.github.io/trpl-zh-cn/ch10-01-syntax.html>（示例 10-4 / 10-5）、[Rust 标准库 `char` 文档](https://doc.rust-lang.org/std/primitive.char.html)、[`str` 文档](https://doc.rust-lang.org/std/primitive.str.html)
+- 复现环境：`rustc 1.100.1 (20ddd0171 2026-11-25)`，edition 2024
+
+### 问题代码
+
+```rust
+fn largest_char(list: &[char]) -> &char {
+    let mut largest = &list[0];
+    for item in list {
+        if item > largest {
+            largest = item;
+        }
+    }
+    largest
+}
+
+fn main() {
+    let char_list = vec!['y', 'm', 'a', 'q'];
+    let result = largest_char(&char_list);
+    println!("The largest char is {result}");
+}
+```
+
+### 结论
+
+1. **`char` 不只是 ASCII**：它是 Unicode **标量值**（Unicode scalar value），能表示 `'中'`、`'é'`、`'😀'` 等非 ASCII 字符。ASCII 只是它的一小部分（`U+0000..=U+007F`）。
+2. **`char` 本身不是 UTF-8 编码**：它在内存里**永远占 4 字节**，布局与 ABI 和 `u32` 相同。UTF-8 是 `str` / `String` 的编码方式；同一个字符放进字符串才占 1～4 字节。
+3. **可以直接比较**：`item > largest` 比较的是 `char` 的**码点数值**（等价 `u32` 大小），不是 UTF-8 字节长度。因此即使某字符在 UTF-8 里占 3 字节、另一个占 1 字节，也照样能比较。
+4. 这能编译，是因为标准库为 `char` 实现了 `PartialOrd` / `Ord` 和 `Copy`。TRPL 这一节的原话是：“标准库已经为 `i32` 和 `char` 实现了 `PartialOrd`。”泛型版 `largest<T>` 则必须加上 `T: PartialOrd + Copy` 才能编译。
+
+### 图：定长码点 vs 变长 UTF-8
+
+![char 的定长表示与比较规则](pic/char-utf8-compare.svg)
+
+### 分阶段理解
+
+1. **取值范围**：`char` 是 `0..=0x10FFFF` 中的 Unicode 标量值，但排除 UTF-16 的代理区 `0xD800..=0xDFFF`。所以 `'中'`（`U+4E2D`）、`'😀'`（`U+1F600`）都是合法的 `char` 字面量；`'A'` 只是 `U+0041`。
+2. **内存表示**：`size_of::<char>() = 4`。标准库原文：“`char` is always four bytes in size. This is a different representation than a given character would have as part of a `String`.” 以及 “`char` is guaranteed to have the same size, alignment, and function call ABI as `u32` on all platforms.”
+3. **UTF-8 出现在哪里**：`String` / `&str` 内部是 UTF-8 字节序列。`c.len_utf8()` 说的是“把这个 `char` 编码进字符串时占几个字节”，不是 `char` 自己占几个字节。
+4. **比较语义**：`item > largest` 两边是 `&char`，`PartialOrd for &char` 最终落到 `char` 自身的顺序实现，按码点数值比较。UTF-8 字节长度的差是编码后的属性，与 `char` 的比较无关。顺带一提，UTF-8 的**字节字典序**恰好与码点序一致，但那不是 `char` 比较的实现依据。
+5. **泛型视角**：TRPL 示例 10-5 的 `fn largest<T>(list: &[T]) -> &T` 报 E0369，因为不是所有 `T` 都能用 `>`；加 `T: PartialOrd` 后可以比较，但 `largest = item` 还会把 `*item` 移动出来，所以最终签名还要 `Copy`。`char` 两个 trait 都满足。
+
+### 实测
+
+探针（`rustc --edition 2024`，完整代码在 `D:/tmp/rust_probe/char_facts.rs`）：
+
+```rust
+use std::mem::size_of;
+
+fn largest_char(list: &[char]) -> &char {
+    let mut largest = &list[0];
+    for item in list {
+        if item > largest { largest = item; }
+    }
+    largest
+}
+
+fn main() {
+    println!("size_of::<char>() = {}", size_of::<char>());
+    let chars = ['A', 'é', '中', '😀'];
+    println!("size_of_val(&chars) = {}", size_of_val(&chars));
+    for c in chars {
+        let mut buf = [0u8; 4];
+        let utf8 = c.encode_utf8(&mut buf);
+        println!("{:?}: U+{:04X}, len_utf8={}, utf8={:02X?}",
+                 c, c as u32, c.len_utf8(), utf8.as_bytes());
+    }
+    let s = "Aé中😀";
+    println!("str bytes = {}, chars = {}", s.len(), s.chars().count());
+    println!("largest = {:?}", largest_char(&chars));
+    println!("'A' < '中' = {}, 'é' < '中' = {}, '中' < '😀' = {}",
+             'A' < '中', 'é' < '中', '中' < '😀');
+    println!("char::from_u32(0xD800) = {:?}", char::from_u32(0xD800));
+}
+```
+
+输出：
+
+```text
+size_of::<char>()  = 4
+size_of::<&char>() = 8
+size_of_val(&chars) = 16
+'A': U+0041, as u32=65, len_utf8=1, utf8=[41]
+'é': U+00E9, as u32=233, len_utf8=2, utf8=[C3, A9]
+'中': U+4E2D, as u32=20013, len_utf8=3, utf8=[E4, B8, AD]
+'😀': U+1F600, as u32=128512, len_utf8=4, utf8=[F0, 9F, 98, 80]
+str bytes = 10, chars = 4
+largest_char = '😀'
+'A' < '中'   = true
+'é' < '中'   = true
+'中' < '😀'  = true
+sorted = ['A', 'é', '中', '😀']
+char::from_u32(0xD800) = None
+char::from_u32(0x4E2D) = Some('中')
+```
+
+补充探针（组合字符与字符串字典序）：
+
+```text
+"é".chars().count()        = 1
+"e\u{301}".chars().count() = 2
+"é" < "中" (str 字典序)   = true
+sorted &str = ["A", "é", "中", "😀"]
+```
+
+### 对应文档规则
+
+> `char` is a 'Unicode scalar value' ... （不是笼统的“字符”概念）。  
+> `char` is always four bytes in size. This is a different representation than a given character would have as part of a `String`.  
+> `char` is guaranteed to have the same size, alignment, and function call ABI as `u32` on all platforms.  
+> —— Rust 标准库 `char` 原始类型文档
+
+TRPL 第 10.1 节对泛型报错的解释：
+
+> 这个错误说明 `largest` 的函数体并不能适用于 `T` 所有可能的类型。因为我们想在函数体中比较 `T` 类型的值，所以只能使用那些值可以排序的类型。  
+> ……标准库已经为 `i32` 和 `char` 实现了 `PartialOrd`。
+
+### 易混点
+
+- **`char` ≠ 用户眼中的“一个字符”**：`'é'`（预组合，1 个码点）能装进 `char`；`"e\u{301}"`（`e` + 组合重音符，2 个码点）不能。 emoji 家族、带 ZWJ 的序列也往往由多个码点组成，必须按 `&str` 处理，不能塞进一个 `char`。
+- **`&[char]` 与 `&str` 的存储不同**：上面 4 个字符，`&[char]` 占 16 字节，`"Aé中😀"` 的 UTF-8 只占 10 字节。`list[0]` 是 O(1) 索引；字符串不能写 `s[0]`，因为 UTF-8 不能按字节随机索引，要用 `s.chars().nth(0)`。
+- **比较不是按字节长度**：`'é'`（2 字节）< `'中'`（3 字节）成立，但原因是 `U+00E9 < U+4E2D`；若两个字符 UTF-8 长度相同（如 `'a'` 与 `'b'` 都是 1 字节），比较仍按码点值。
+- **代理区不是合法 `char`**：实测 `char::from_u32(0xD800) = None`，`'\u{D800}'` 字面量直接编译失败；`char::from_u32_unchecked` 传入非法值是 UB。
+- **教学代码与生产代码**：`largest_char` 用 `list[0]`，空切片会 panic；实际项目应写 `list.iter().max()`，得到 `Option<&char>`，把“空”显式表达出来。
+
+### 类比
+
+把 `char` 想成一张**固定 4 字节的编号牌**，上面写的是 Unicode 码点编号；`String` 则是按编号牌内容打包的**变长信封**（UTF-8，1～4 字节）。`largest_char` 比的是编号牌上的数字大小，不是信封的尺寸——所以即便两个字符的信封长短不同，也能直接比较。
+
+---
+
+## 问题 4：`sort_by_key(|r| r.width)` 里的 `r` 是捕获的吗？闭包的参数和捕获有什么区别？
+
+- 记录日期：2026-12-20
+- 参考文档：<https://kaisery.github.io/trpl-zh-cn/ch13-01-closures.html>（示例 13-1 / 13-4 / 13-5 / 13-7 / 13-8 / 13-9）、[`sort_by_key` 文档](https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_key)
+- 复现环境：`rustc 1.100.1 (20ddd0171 2026-11-25)`，edition 2024
+
+### 问题代码
+
+```rust
+#[derive(Debug)]
+struct Rectangle {
+    width: u32,
+    height: u32,
+}
+
+fn main() {
+    let mut list = [
+        Rectangle { width: 10, height: 1 },
+        Rectangle { width: 3, height: 5 },
+        Rectangle { width: 7, height: 12 },
+    ];
+
+    list.sort_by_key(|r| r.width);
+    println!("{list:#?}");
+}
+```
+
+TRPL 原文说：`sort_by_key` 接收 `FnMut` 闭包是因为它会多次调用；闭包 `|r| r.width` **不捕获、修改或将任何东西移出它的环境**，所以满足 trait 约束。这里“不捕获”是不是指 `r` 是作为参数传入的、并不是捕获的？
+
+### 结论
+
+**是的，你的理解正确。** 原文里的“环境”（environment）特指**闭包定义时所在的词法作用域**——也就是 `main` 中的 `list` 这类局部变量，而**不是**调用方传进来的东西。
+
+- `r` 写在竖杠里 `|r|`，是闭包的**参数**：由 `sort_by_key` 在每次调用闭包时传入，类型是 `&Rectangle`。
+- **捕获**（capture）指的是闭包体引用了定义处作用域里的**自由变量**（既不是参数、也不是闭包体内声明的局部变量），编译器把这些变量打包进闭包对象。
+- `|r| r.width` 的闭包体里只出现了参数 `r` 和它的字段 `width`，没有引用 `main` 中任何局部变量，所以是**零捕获**。它不修改、也不消费任何外部值，因此实现了最强的 `Fn`，自然也满足 `FnMut` 约束。
+
+一句话判据：
+
+> 闭包体里用到的名字，**不是参数、也不是闭包体内局部声明的**，才是捕获。
+
+### 图：参数从调用处流入，捕获从定义处流入
+
+![闭包参数与捕获的区别](pic/closure-param-vs-capture.svg)
+
+### 参数与捕获的详细对比
+
+| 维度 | 参数 `r` | 捕获的变量（如 `threshold` / `count`） |
+|------|----------|----------------------------------------|
+| 来源 | 调用方（`sort_by_key`）在**调用闭包时**传入 | 闭包**定义时**所在作用域里的局部变量 |
+| 谁决定 | API 签名决定：这里是 `FnMut(&T) -> K`，所以 `r: &Rectangle` | 闭包体用了哪些自由变量，由编译器推断 |
+| 绑定时机 | 每次调用都新建一个参数绑定 | 闭包创建时就决定捕获方式（借用 / 可变借用 / 移动） |
+| 在闭包体中的身份 | 已是**已绑定的局部名字**，直接用 | 原本是自由变量，被编译器改写成闭包对象的字段或引用 |
+| 对 `Fn` trait 的影响 | **不影响** | **决定**闭包实现 `Fn` / `FnMut` / `FnOnce` 中的哪些 |
+| 生命周期 | 由调用者传入的引用决定 | 借用不能长过被借用的值；`move` 可改成按值捕获 |
+| 典型写法 | 写在竖杠内的名字，如 `r` | 竖杠外被引用的自由变量，如 `self`、`count`、`threshold` |
+
+### 分阶段理解
+
+1. **编译期扫描闭包体**：编译器找出所有自由变量。`|r| r.width` 中 `r` 是参数，`width` 是字段访问，没有自由变量 → 闭包对象不持有任何外部数据 → 零捕获。
+2. **零捕获 ⇒ `Fn`**：TRPL 明确说，`Fn` 适用于“既不会将捕获的值移出闭包自身也不会修改捕获的值的闭包，**以及不从环境中捕获任何值的闭包**”。而 trait 是渐进的：`Fn: FnMut: FnOnce`，所以 `Fn` 闭包一定能当作 `FnMut` 使用。
+3. **运行期调用**：`sort_by_key` 对 slice 中每个元素调用闭包一次，把 `&Rectangle` 作为 `r` 传入。`r.width` 是 `u32`（`Copy`），按值复制返回给排序逻辑；这里没有发生字段所有权移动（呼应问题 2：通过引用访问字段不会移动字段）。
+4. **为什么原文强调这句**：`FnMut` 约束要求闭包**可以被多次调用**。如果闭包在第一次调用时就把某个捕获值消费掉了（如把 `String` `push` 进 vector），第二次调用就无法重复该操作，这种闭包只实现 `FnOnce`，不能传给 `sort_by_key`。原文是在解释“为什么这个简单闭包能通过约束”，不是在说“`r` 是从环境拿来的”。
+
+### 实测
+
+正例探针（`need_fn` / `need_fn_mut` / `need_fn_once` 分别要求对应 trait，完整代码在 `D:/tmp/rust_probe/closure_capture_ok.rs`）：
+
+```rust
+fn need_fn<F: Fn(&Rectangle) -> u32>(_f: F) {}
+fn need_fn_mut<F: FnMut(&Rectangle) -> u32>(_f: F) {}
+fn need_fn_once<F: FnOnce(&Rectangle) -> u32>(_f: F) {}
+
+// A: 无捕获：只使用参数 r
+need_fn(|r: &Rectangle| r.width);
+need_fn_mut(|r: &Rectangle| r.width);
+need_fn_once(|r: &Rectangle| r.width);
+
+// B: 不可变借用捕获 threshold
+let threshold = 5u32;
+need_fn(|r: &Rectangle| if r.width > threshold { r.width } else { 0 });
+
+// C: 可变借用捕获 count → 不是 Fn
+let mut count = 0u32;
+need_fn_mut(|r: &Rectangle| { count += 1; r.width });
+
+// D: move 按值捕获 String，但闭包体只借用打印，不消费 → 仍是 Fn
+let tag = String::from("tag");
+need_fn(move |r: &Rectangle| { println!("tag = {tag}"); r.width });
+```
+
+输出：
+
+```text
+A: no capture => Fn + FnMut + FnOnce OK
+B: immutable borrow => Fn + FnMut + FnOnce OK
+C: mutable borrow => FnMut + FnOnce OK
+D: move capture without consuming => still Fn OK
+sorted list = [Rectangle { width: 3, ... }, Rectangle { width: 7, ... }, Rectangle { width: 10, ... }]
+sort_by_key called closure 4 times (sample)
+```
+
+反例探针（`D:/tmp/rust_probe/closure_capture_err.rs`）复现 TRPL 示例 13-8 与 `Fn` 约束：
+
+```rust
+let mut sort_operations = vec![];
+let value = String::from("closure called");
+list.sort_by_key(|r| {
+    sort_operations.push(value);   // 把捕获的 value 移出闭包 → 只有 FnOnce
+    r.width
+});
+
+let mut count = 0u32;
+need_fn(|r: &Rectangle| { count += 1; r.width });  // 修改捕获值 → 是 FnMut，不是 Fn
+```
+
+诊断（关键行）：
+
+```text
+error[E0507]: cannot move out of `value`, a captured variable in an `FnMut` closure
+   |
+18 |     let value = String::from("closure called");
+   |         -----   ------------------------------ move occurs because `value` has type `String`, which does not implement the `Copy` trait
+   |         |
+   |         captured outer variable
+19 |     list.sort_by_key(|r| {
+   |                      --- captured by this `FnMut` closure
+20 |         sort_operations.push(value);
+   |                              ^^^^^ `value` is moved here
+   |
+help: `Fn` and `FnMut` closures require captured values to be able to be consumed multiple times, but `FnOnce` closures may consume them only once
+   --> .../library/alloc/src/slice.rs:249:12
+   |
+249 |         F: FnMut(&T) -> K,
+   |            ^^^^^^^^^^^^^^
+
+error[E0594]: cannot assign to `count`, as it is a captured variable in a `Fn` closure
+   |
+26 |     need_fn(|r: &Rectangle| {
+   |     ------- --------------- in this closure
+   |     |
+   |     expects `Fn` instead of `FnMut`
+27 |         count += 1;
+   |         ^^^^^^^^^^ cannot assign
+```
+
+两段诊断正好把边界钉死：**传参不影响 trait；捕获值怎么用才影响 trait。**
+
+### 对应文档规则
+
+TRPL 第 13.1 节原文：
+
+> 闭包捕获和处理环境中的值的方式会影响闭包实现哪些 trait，而 trait 是函数和结构体指定它们可以使用哪些类型闭包的方式。根据闭包体如何处理这些值，闭包会自动、渐进地实现一个、两个或全部三个 `Fn` trait。
+>
+> `FnOnce` 适用于至少可以被调用一次的闭包。……一个会将捕获的值移出闭包自身的闭包只能实现 `FnOnce`。
+>
+> `FnMut` 适用于不会将捕获的值移出闭包自身但可能会修改捕获的值的闭包。这类闭包可以被调用多次。
+>
+> `Fn` 适用于既不会将捕获的值移出闭包自身也不会修改捕获的值的闭包，以及不从环境中捕获任何值的闭包。
+>
+> `sort_by_key` 被定义为接收一个 `FnMut` 闭包的原因是它会多次调用这个闭包：对 slice 中的每个元素调用一次。闭包 `|r| r.width` 不捕获、修改或将任何东西移出它的环境，所以它满足 trait 约束的要求。
+
+TRPL 示例 13-4 / 13-5 也佐证了“环境”的含义：`|| println!("From closure: {list:?}")` 捕获了 `list` 的**不可变引用**；`|| list.push(7)` 捕获了 `list` 的**可变引用**。这两处 `list` 都是闭包定义处 `main` 的局部变量，而不是调用方传入的参数。
+
+### 易混点
+
+1. **“参数来自外部”不等于“捕获”**：`r` 确实由 `sort_by_key` 这个外部函数提供，但在闭包内部它已经是竖杠绑定的参数，不是自由变量。判据是上面那句话——看闭包体里的名字是否既非参数、又非闭包内局部声明。
+2. **`move` 不等于 `FnOnce`**：`move` 只把捕获方式从“借用”改成“按值拿走”，并不代表只能调用一次。探针 D 中 `move` 捕获了 `String`，但闭包体只是借用打印它，仍是 `Fn`。只有当闭包体**消费掉**捕获值（如 `push(value)`）时才降级为 `FnOnce`。
+3. **参数类型可省略**：`|r| r.width` 中 `r` 的类型由 `sort_by_key` 的 `FnMut(&T) -> K` 推断为 `&Rectangle`。写 `|r: &Rectangle|` 更明确，但通常不需要。
+4. **`r.width` 是复制不是移动**：`u32` 实现 `Copy`，所以返回的是值副本；若字段是非 `Copy` 类型，`|r| r.name` 会尝试把字段移出借用而报错。
+5. **调用次数是实现细节**：上面探针观察到 3 个元素调用了 4 次闭包，这是当前标准库排序实现的行为，不是语言保证，不要写进测试断言。
+6. **想统计调用次数怎么办**：用 TRPL 示例 13-9 的写法——在环境里放 `let mut operations = 0;`，闭包体只做 `operations += 1`。它捕获 `&mut u32`，满足 `FnMut`，可以被调用任意多次。
+
+### 类比
+
+把闭包想成一台加工机：**参数**是每次调用时由调用方送进来的原料（这里是 `&Rectangle`），用完即换；**捕获**是机器出厂时顺手装进自带料仓的备用料（定义处作用域里的变量），跟着机器走。`|r| r.width` 这台机器料仓是空的，只靠每次送进来的原料量出宽度，所以能被反复调用。如果料仓里装的是一次性燃料（闭包体把 `String` 消费掉），机器就只能启动一次——那就是 `FnOnce`。
+
+---
+
+## 问题 5：`Write(String)` 到底占多大空间？TRPL 为什么不说清楚 enum 的标签和对齐？
+
+- 记录日期：2026-12-20
+- 参考文档：<https://kaisery.github.io/trpl-zh-cn/ch15-01-box.html>（“计算非递归类型的大小”与“Box 允许创建递归类型”）、[`String` 文档](https://doc.rust-lang.org/std/string/struct.String.html)、[`std::mem::size_of` 文档](https://doc.rust-lang.org/std/mem/fn.size_of.html)
+- 复现环境：`rustc 1.100.1 (20ddd0171 2026-11-25)`，edition 2024，64 位 Windows
+
+### 问题代码
+
+```rust
+enum Message {
+    Quit,
+    Move { x: i32, y: i32 },
+    Write(String),
+    ChangeColor(i32, i32, i32),
+}
+```
+
+TRPL 原文：“因为 enum 实际上只会使用其中的一个变体，所以 `Message` 值所需的空间等于储存其最大变体的空间大小。”那么这个例子里 `Write(String)` 需要多大？为什么原文到这儿就不往下说了？
+
+### 结论
+
+1. **`String` 本身固定 24 字节**（64 位）：三个 8 字节字段——指向堆缓冲区的指针、容量、长度。堆上真正的字符数据**完全不计入** enum 的大小。所以写 `"a"` 还是写 10000 个字符，`size_of_val` 都是 24。
+2. **本例中整个 `Message` 恰好也是 24 字节**，`align_of::<Message>() = 8`。原因不是“取最大变体”这么简单，而是编译器把**变体标签（discriminant）编码进了 `String` 的 niche**（不会出现的无效值），所以标签没有额外占空间。
+3. **“等于最大变体大小”不是通用公式**。把 `String` 换成同样 24 字节但没有 niche 的 `[u8; 24]`，`enum` 立刻变成 **28 字节**（1 字节标签 + 3 字节填充 + 24 字节数据）。TRPL 这句话在这一个例子里数值上碰巧成立。
+4. **它为什么“避而不谈”**：这节的主题是“用 `Box` 解决递归类型”，`Message` 只是用来对比“非递归类型大小可计算”。完整布局（标签、对齐、niche）会打断主线，作者选择了跳过的写法。但对学习者来说，这个疑问很合理——跳过之后反而容易把“最大变体大小”记成普适规则，也会看不懂“为什么 `String` 能让 enum 保持固定大小”。
+
+### 图：24 字节句柄 + niche 标签，以及三种最大变体的对照
+
+![Message 枚举的真实大小与 niche 优化](pic/enum-message-size.svg)
+
+### 分阶段理解
+
+1. **一般规则**：`enum` 的大小 ≈ 变体标签 + 最大变体的数据 + 对齐填充。标签用来在运行时区分当前是哪个变体（如 `Quit=0`、`Move=1`、`Write=2`、`ChangeColor=3`）。TRPL 省略了这一项。
+2. **`String` 是固定大小的句柄**：24 字节 = 三个 `usize`。它拥有的字符在堆上，长度可以变，但句柄本身永远 24 字节。这回答了问题本身：`Write(String)` 在 enum 里占用的就是这 24 字节，不是字符串内容的字节数。
+3. **niche 优化让标签“免费”**：`String` 内部字段存在不可能出现的取值（实测中编译器把标签写进容量字段的最高位：`Quit` 为 `0x8000_0000_0000_0000`，`Move` 为 `0x8000_0000_0000_0001`，`ChangeColor` 为 `0x8000_0000_0000_0003`，而 `Write` 是正常的容量值）。于是 24 字节里既存了 `String`，又顺带编码了“当前是哪个变体”，不需要第 25 字节。
+4. **换成无 niche 的类型就露馅**：`[u8; 24]` 的每个字节组合都是合法的，没有空闲值可以借，编译器只能老老实实加标签。而 `[u8; 24]` 对齐为 1，但其他变体含 `i32`，整体对齐为 4，于是 1 + 3 填充 + 24 = 28 字节。
+5. **接到 TRPL 的主线**：递归 enum `Cons(i32, List)` 无法计算大小，因为展开永远停不下来（E0072）。`Box<List>` 只是一个指针，大小固定且可知，所以插入 `Box` 就打破了循环。这里真正关键的性质是“**指针大小与指向的数据量无关**”——和 `String` 固定 24 字节是同一个思路的两种体现。
+
+### 实测
+
+主探针（`D:/tmp/rust_probe/enum_message_size.rs`）：
+
+```text
+size_of::<String>()           = 24
+align_of::<String>()          = 8
+size_of::<Message>()          = 24
+align_of::<Message>()         = 8
+size_of::<JustQuit>()         = 0
+size_of::<JustMove>()         = 8
+size_of::<JustChangeColor>()  = 12
+
+Write(String len=    0) -> size_of_val = 24, heap buffer = 0
+Write(String len=    1) -> size_of_val = 24, heap buffer = 1
+Write(String len=   10) -> size_of_val = 24, heap buffer = 10
+Write(String len=10000) -> size_of_val = 24, heap buffer = 10000
+```
+
+内存字节观察（小端，当前编译器实现，仅作理解用）：
+
+```text
+Quit             = [00,00,00,00,00,00,00,80, 00,...]   // 最高位标记 Quit
+Move {1,2}       = [01,00,00,00,00,00,00,80, 01,00,00,00, 02,00,00,00, ...]
+Write("a")       = [01,00,00,00,00,00,00,00, <指针8B>, 01,00,00,00,00,00,00,00]
+ChangeColor      = [03,00,00,00,00,00,00,80, 01,...02,...03,...]
+```
+
+对照探针（`D:/tmp/rust_probe/enum_no_niche.rs`）：
+
+```text
+size_of::<[u8; 24]>()      = 24
+size_of::<Box<String>>()   = 8
+
+Message-like NoNiche       = 28, align = 4   // Write([u8; 24])
+Message-like WithBox       = 16, align = 8   // Write(Box<String>)
+size_of::<Option<&u8>>()   = 8               // 经典 niche 优化
+size_of::<SmallEnum>()     = 1               // 两个无数据变体，单字节标签
+```
+
+`Box<String>` 只有 8 字节却仍然得到 16 字节的 enum，是因为空指针这一种 niche 值不足以区分 4 个变体，当前编译器选择使用显式标签（1 字节 + 7 字节填充 + 8 字节指针）。
+
+### 对应文档规则
+
+TRPL 第 15.1 节原文：
+
+> 当 Rust 需要知道要为 `Message` 值分配多少空间时，它可以检查每一个变体并发现 `Message::Quit` 并不需要任何空间，`Message::Move` 需要足够储存两个 `i32` 值的空间，依此类推。因为 enum 实际上只会使用其中的一个变体，所以 `Message` 值所需的空间等于储存其最大变体的空间大小。
+>
+> 因为 `Box<T>` 是一个指针，Rust 总是知道 `Box<T>` 需要多少空间：指针的大小并不会随它指向的数据量而变化。
+
+TRPL 没有说的是：`enum` 还需要标签和满足对齐；编译器可以利用 niche 把标签藏起来；`String` 是固定大小的句柄，堆数据不计入。这些属于布局实现细节，标准库只承诺可以通过 `size_of` / `align_of` 查询当前结果，**不承诺字段顺序或字节编码长期不变**。
+
+### 易混点
+
+1. **24 字节不是字符串内容的长度**：`String` 是“指针 + 容量 + 长度”的句柄，堆上的字符不属于 enum 值本身。移动 `Message::Write(s)` 只复制这 24 字节，堆缓冲区留在原处，所有权随之转移（呼应问题 2 的所有权语义）。
+2. **“最大变体大小”只是简写**：完整公式要算标签和对齐；niche 优化可能让标签免费，但不是每个类型都有 niche。
+3. **字节布局不要依赖**：上面 dump 出的字段顺序和标签编码是当前 rustc 的实现选择，换版本或换目标平台可能变化。可依赖的是 `size_of` 的结果和类型语义。
+4. **`String` 与 `Box<String>` 不同**：前者 24 字节且含长度/容量，后者 8 字节只存指针。把 `Write(String)` 改成 `Write(Box<String>)` 会让 enum 从 24 降到 16，但失去了直接的长度信息，需要解引用才能拿到字符串。
+5. **TRPL 不是“错了”，是“没展开”**：它要解释的是“递归类型为什么算不出大小”，`Message` 只是陪衬。但读者追问布局并不过分——理解 niche 之后，才能明白为什么固定大小句柄 + 间接存储是 Rust 里反复出现的模式。
+6. **空变体也不是真的“零成本”**：`Quit` 单独看数据为 0，但在 enum 里必须能被识别，所以要么占标签字节，要么借用别人的 niche。
+
+### 类比
+
+把 `String` 想成一张 **24 字节的借书证**：上面只写书名在书架上的位置、已借页数和可借总页数，书本身在堆上书架上，厚度随意。`Message` 则是一本统一厚度的活页夹——24 字节刚好够夹下最大的那张借书证；而“当前夹的是哪一页”这个标签，被巧妙地印在借书证上永远不会用到的那个角（niche）上，所以活页夹不用变厚。换成一张每个角落都可能写字的纸（`[u8; 24]`），就没地方印标签，只能额外加一页——于是变成 28 字节。
+
+---
+
+> 后续问题继续往下追加，保持相同结构：问题代码 → 结论 → 图（如有）→ 分阶段理解 → 实测 → 规则 → 易混点 → 类比。

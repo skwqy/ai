@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 330" width="680" height="330" role="img" aria-labelledby="title desc" style="max-width:100%;height:auto">
+<title id="title">是否需要关心所有权：三个判断问题</title>
+<desc id="desc">先问类型是否 Copy，再问调用后是否还要用原值，最后问是否需要转移或长期保存，分别得到传值、借用或移动的结论。</desc>
+<defs>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="0" y="0" width="680" height="330" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+<text x="340" y="32" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">是否需要关心所有权：三个判断问题</text>
+<rect x="50" y="56" width="230" height="56" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="165" y="76" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">类型实现 Copy？</text>
+<text x="165" y="96" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">u32 / bool / &amp;T / derive 的小结构体</text>
+<line x1="282" y1="84" x2="357" y2="84" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<text x="320" y="74" text-anchor="middle" font-size="12" fill="#59636e">是</text>
+<rect x="360" y="56" width="240" height="56" rx="10" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<text x="480" y="76" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">传值即可</text>
+<text x="480" y="96" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">原绑定仍可用</text>
+<line x1="165" y1="114" x2="165" y2="146" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<text x="188" y="134" font-size="12" fill="#59636e">否</text>
+<rect x="50" y="148" width="230" height="56" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="165" y="168" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">调用后还要用原值？</text>
+<text x="165" y="188" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">只读场景最常见</text>
+<line x1="282" y1="176" x2="357" y2="176" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<text x="320" y="166" text-anchor="middle" font-size="12" fill="#59636e">是</text>
+<rect x="360" y="148" width="240" height="56" rx="10" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<text x="480" y="168" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">用 &amp;T 借用</text>
+<text x="480" y="188" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">所有权留在调用方</text>
+<line x1="165" y1="206" x2="165" y2="238" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<text x="188" y="226" font-size="12" fill="#59636e">否</text>
+<rect x="50" y="240" width="230" height="56" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="165" y="260" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">要转移或长期保存？</text>
+<text x="165" y="280" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">放进集合 / 返回 / 移交线程</text>
+<line x1="282" y1="268" x2="357" y2="268" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<text x="320" y="258" text-anchor="middle" font-size="12" fill="#59636e">是</text>
+<rect x="360" y="240" width="240" height="56" rx="10" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<text x="480" y="260" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">传值 T（移动）</text>
+<text x="480" y="280" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">原绑定失效</text>
+<text x="340" y="316" text-anchor="middle" font-size="12" fill="#59636e">所有值都有所有者；“不需要考虑”只是转移对你无感（Copy）或你主动不再用原值</text>
+</g>
+</svg>

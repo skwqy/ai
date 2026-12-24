@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 270" width="680" height="270" role="img" aria-labelledby="title desc" style="max-width:100%;height:auto">
+<title id="title">传值与借用：栈上 Rectangle 的两种传递方式</title>
+<desc id="desc">传值会把所有权移进函数，调用后 main 不能再使用 rect1；借用只移交只读访问，所有权仍留在 main。</desc>
+<defs>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="0" y="0" width="680" height="270" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+<text x="340" y="34" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">传值 vs 借用：栈上 Rectangle 的两种传递方式</text>
+<text x="45" y="64" font-size="12" fill="#59636e">传值 area(rect1)</text>
+<rect x="45" y="78" width="180" height="56" rx="10" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<text x="135" y="98" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">main：rect1</text>
+<text x="135" y="118" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">拥有 Rectangle</text>
+<line x1="227" y1="106" x2="287" y2="106" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<rect x="290" y="78" width="180" height="56" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="380" y="98" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">area：rect1</text>
+<text x="380" y="118" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">所有权移入函数</text>
+<text x="492" y="100" font-size="12" fill="#1f2328">调用后 main</text>
+<text x="492" y="120" font-size="12" fill="#1f2328">不能再使用 rect1</text>
+<text x="45" y="164" font-size="12" fill="#59636e">借用 area(&amp;rect1)</text>
+<rect x="45" y="178" width="180" height="56" rx="10" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<text x="135" y="198" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">main：rect1</text>
+<text x="135" y="218" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">仍拥有 Rectangle</text>
+<line x1="227" y1="206" x2="287" y2="206" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<rect x="290" y="178" width="180" height="56" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="380" y="198" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#1f2328">area：&amp;rect1</text>
+<text x="380" y="218" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1f2328">只读借用，不转移所有权</text>
+<text x="492" y="200" font-size="12" fill="#1f2328">调用后 main</text>
+<text x="492" y="220" font-size="12" fill="#1f2328">仍可继续使用 rect1</text>
+<text x="340" y="258" text-anchor="middle" font-size="12" fill="#59636e">本例中 Rectangle 为 8 字节、&amp;Rectangle 也是 8 字节——借用的首要原因是所有权，不是性能</text>
+</g>
+</svg>

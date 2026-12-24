@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="450" viewBox="0 0 680 450" role="img" style="max-width:100%;height:auto">
+  <title>Message 枚举的真实大小与 niche 优化</title>
+  <desc>Message 值占 24 字节，由 String 的三个字长句柄字段构成，堆上字符数据不计入；编译器把变体标签编码进 niche。下方对比不同最大变体导致的总大小差异。</desc>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="679" height="449" fill="#ffffff" stroke="#d0d7de"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+    <text x="340" y="30" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">Write(String) 的 24 字节：句柄 + niche 标签</text>
+    <text x="340" y="51" text-anchor="middle" font-size="11" fill="#59636e">堆上的字符数据不计入 enum 大小；标签被塞进无效值里</text>
+
+    <rect x="25" y="75" width="385" height="125" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="217" y="98" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">一个 Message 值 = 24 字节（栈上固定大小）</text>
+
+    <rect x="40" y="115" width="112" height="58" rx="8" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="96" y="136" text-anchor="middle" font-size="11" fill="#1f2328">cap · 8 字节</text>
+    <text x="96" y="155" text-anchor="middle" font-size="11" fill="#59636e">高位编码变体标签</text>
+
+    <rect x="160" y="115" width="112" height="58" rx="8" fill="#ffffff" stroke="#54aeff"/>
+    <text x="216" y="136" text-anchor="middle" font-size="11" fill="#1f2328">ptr · 8 字节</text>
+    <text x="216" y="155" text-anchor="middle" font-size="11" fill="#59636e">堆缓冲区地址</text>
+
+    <rect x="280" y="115" width="112" height="58" rx="8" fill="#ffffff" stroke="#54aeff"/>
+    <text x="336" y="136" text-anchor="middle" font-size="11" fill="#1f2328">len · 8 字节</text>
+    <text x="336" y="155" text-anchor="middle" font-size="11" fill="#59636e">已用字节数</text>
+
+    <rect x="460" y="95" width="195" height="90" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="557" y="117" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">堆上字符缓冲区</text>
+    <text x="557" y="141" text-anchor="middle" font-size="11" fill="#1f2328">长度可任意（0 / 1 / 10000…）</text>
+    <text x="557" y="163" text-anchor="middle" font-size="11" fill="#59636e">不计入 24 字节</text>
+
+    <line x1="410" y1="145" x2="458" y2="145" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="434" y="136" text-anchor="middle" font-size="11" fill="#1f2328">指向</text>
+
+    <text x="340" y="235" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">换个最大变体，总大小就变了（实测 rustc 1.100.1）</text>
+
+    <rect x="40" y="250" width="600" height="38" rx="8" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="55" y="269" dominant-baseline="central" font-size="11" fill="#1f2328">Write(String)　有 niche，标签免费</text>
+    <text x="625" y="269" text-anchor="end" dominant-baseline="central" font-size="11" fill="#1f2328">enum = 24 B</text>
+
+    <rect x="40" y="295" width="600" height="38" rx="8" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="55" y="314" dominant-baseline="central" font-size="11" fill="#1f2328">Write([u8; 24])　无 niche，要额外标签 + 填充</text>
+    <text x="625" y="314" text-anchor="end" dominant-baseline="central" font-size="11" fill="#1f2328">enum = 28 B</text>
+
+    <rect x="40" y="340" width="600" height="38" rx="8" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="55" y="359" dominant-baseline="central" font-size="11" fill="#1f2328">Write(Box&lt;String&gt;)　8 B 指针，niche 值不够放 4 个变体</text>
+    <text x="625" y="359" text-anchor="end" dominant-baseline="central" font-size="11" fill="#1f2328">enum = 16 B</text>
+
+    <text x="340" y="415" text-anchor="middle" font-size="11" fill="#59636e">具体字节布局属于编译器实现细节；稳定的是 size_of_val 不随字符串长度变化</text>
+  </g>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="480" viewBox="0 0 680 480" role="img" style="max-width:100%;height:auto">
+  <title>闭包参数与捕获的区别</title>
+  <desc>左侧是定义处作用域中的局部变量，中间是闭包对象，右侧是调用处传入的参数 r；下方列出捕获方式与 Fn trait 的对应关系。</desc>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="679" height="479" fill="#ffffff" stroke="#d0d7de"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+    <text x="340" y="30" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">闭包的两个数据来源：参数 vs 捕获</text>
+    <text x="340" y="51" text-anchor="middle" font-size="11" fill="#59636e">环境 = 定义处作用域；参数 = 调用时传入</text>
+
+    <rect x="20" y="80" width="180" height="175" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="110" y="103" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">定义处作用域（环境）</text>
+    <rect x="35" y="118" width="150" height="32" rx="8" fill="#ffffff" stroke="#54aeff"/>
+    <text x="110" y="134" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">threshold: u32</text>
+    <rect x="35" y="160" width="150" height="32" rx="8" fill="#ffffff" stroke="#d4a72c"/>
+    <text x="110" y="176" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">count: u32</text>
+    <rect x="35" y="202" width="150" height="32" rx="8" fill="#ffffff" stroke="#d4a72c"/>
+    <text x="110" y="218" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">value: String</text>
+    <text x="110" y="250" text-anchor="middle" font-size="11" fill="#59636e">闭包定义时可见的局部变量</text>
+
+    <rect x="245" y="90" width="190" height="155" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="340" y="113" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">闭包对象 |r| { ... }</text>
+    <line x1="260" y1="126" x2="420" y2="126" fill="none" stroke="#d4a72c"/>
+    <text x="340" y="148" text-anchor="middle" font-size="11" fill="#1f2328">r: &amp;Rectangle（参数）</text>
+    <text x="340" y="168" text-anchor="middle" font-size="11" fill="#59636e">调用时绑定，不是捕获</text>
+    <text x="340" y="198" text-anchor="middle" font-size="11" fill="#1f2328">threshold / count / value</text>
+    <text x="340" y="218" text-anchor="middle" font-size="11" fill="#59636e">定义时打包进闭包（捕获）</text>
+
+    <rect x="480" y="100" width="180" height="130" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="570" y="122" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">调用处 sort_by_key</text>
+    <text x="570" y="150" text-anchor="middle" font-size="11" fill="#1f2328">对每个元素调用一次</text>
+    <text x="570" y="172" text-anchor="middle" font-size="11" fill="#1f2328">传入 &amp;Rectangle</text>
+    <text x="570" y="200" text-anchor="middle" font-size="11" fill="#59636e">→ 绑定为参数 r</text>
+
+    <line x1="200" y1="165" x2="243" y2="165" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="222" y="155" text-anchor="middle" font-size="11" fill="#1f2328">捕获</text>
+    <line x1="480" y1="165" x2="437" y2="165" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="458" y="155" text-anchor="middle" font-size="11" fill="#1f2328">参数</text>
+
+    <text x="340" y="295" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">闭包体如何使用捕获值 → 可实现哪些 Fn trait</text>
+
+    <rect x="40" y="310" width="600" height="38" rx="8" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="55" y="329" dominant-baseline="central" font-size="11" fill="#1f2328">不捕获 / 只读取捕获值</text>
+    <text x="625" y="329" text-anchor="end" dominant-baseline="central" font-size="11" fill="#1f2328">Fn（也满足 FnMut / FnOnce）</text>
+
+    <rect x="40" y="355" width="600" height="38" rx="8" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="55" y="374" dominant-baseline="central" font-size="11" fill="#1f2328">可变借用捕获（修改捕获值）</text>
+    <text x="625" y="374" text-anchor="end" dominant-baseline="central" font-size="11" fill="#1f2328">FnMut、FnOnce</text>
+
+    <rect x="40" y="400" width="600" height="38" rx="8" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="55" y="419" dominant-baseline="central" font-size="11" fill="#1f2328">把捕获值移出闭包（消费掉）</text>
+    <text x="625" y="419" text-anchor="end" dominant-baseline="central" font-size="11" fill="#1f2328">只有 FnOnce</text>
+
+    <text x="340" y="462" text-anchor="middle" font-size="11" fill="#59636e">本例 |r| r.width：闭包体只出现参数 r，环境里的名字一个都没用 → 不捕获 → 满足 FnMut</text>
+  </g>
+</svg>

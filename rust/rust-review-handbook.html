@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rust 复习手册 · 2026-12（核心要点 + Rust 2024 + 1.85→1.100）</title>
+<meta name="description" content="给系统学过 TRPL 与 Rustonomicon 的 Rust 开发者的复习手册：核心心智模型、易错点、Rust 2024 Edition 迁移与 Rust 1.85–1.100 变化。">
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('rust-handbook-theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --card-fg: #09090b;
+    --primary: #18181b;
+    --primary-fg: #fafafa;
+    --primary-hover: #27272a;
+    --secondary: #f4f4f5;
+    --secondary-fg: #18181b;
+    --muted: #f4f4f5;
+    --muted-fg: #71717a;
+    --border: #e4e4e7;
+    --ring: #18181b;
+    --radius: 10px;
+    --radius-sm: 7px;
+    --radius-lg: 14px;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+    --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --ok-border: #bbf7d0;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --err: #b91c1c;
+    --err-bg: #fef2f2;
+    --err-border: #fecaca;
+    --info: #1d4ed8;
+    --info-bg: #eff6ff;
+    --info-border: #bfdbfe;
+
+    --link: #1d4ed8;
+    --link-hover: #1e40af;
+    --inline-code-bg: #f4f4f5;
+    --inline-code-fg: #27272a;
+    --code-bg: #fbfbfc;
+    --code-head-bg: #f4f4f5;
+    --code-border: #e4e4e7;
+    --code-fg: #1f2328;
+    --code-comment: #6e7781;
+    --code-keyword: #cf222e;
+    --code-string: #0a3069;
+    --code-type: #8250df;
+    --code-number: #0550ae;
+    --code-macro: #953800;
+    --code-atom: #0550ae;
+  }
+
+  [data-theme="dark"] {
+    --bg: #09090b;
+    --card: #121215;
+    --card-fg: #fafafa;
+    --primary: #fafafa;
+    --primary-fg: #18181b;
+    --primary-hover: #e4e4e7;
+    --secondary: #27272a;
+    --secondary-fg: #fafafa;
+    --muted: #18181b;
+    --muted-fg: #a1a1aa;
+    --border: #27272a;
+    --ring: #d4d4d8;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+
+    --ok: #4ade80;
+    --ok-bg: #052e1680;
+    --ok-border: #166534;
+    --warn: #fbbf24;
+    --warn-bg: #451a0380;
+    --warn-border: #854d0e;
+    --err: #f87171;
+    --err-bg: #450a0a80;
+    --err-border: #991b1b;
+    --info: #60a5fa;
+    --info-bg: #17255480;
+    --info-border: #1e40af;
+
+    --link: #93c5fd;
+    --link-hover: #bfdbfe;
+    --inline-code-bg: #27272a;
+    --inline-code-fg: #e4e4e7;
+    --code-bg: #0d1117;
+    --code-head-bg: #161b22;
+    --code-border: #30363d;
+    --code-fg: #e6edf3;
+    --code-comment: #8b949e;
+    --code-keyword: #ff7b72;
+    --code-string: #a5d6ff;
+    --code-type: #d2a8ff;
+    --code-number: #79c0ff;
+    --code-macro: #ffa657;
+    --code-atom: #79c0ff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--card-fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", "Noto Sans CJK SC", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { color: var(--link-hover); text-decoration: underline; }
+  code, pre, kbd, samp {
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", "JetBrains Mono", Menlo, Consolas,
+      "Liberation Mono", monospace;
+  }
+  strong { font-weight: 650; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 26px 0; }
+
+  .progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 3px;
+    background: transparent; z-index: 60; pointer-events: none;
+  }
+  #progressBar { height: 100%; width: 0; background: var(--primary); transition: width 0.08s linear; }
+
+  .layout {
+    max-width: 1460px; margin: 0 auto;
+    display: grid; grid-template-columns: 248px minmax(0, 1fr);
+    gap: 40px; padding: 36px 28px 72px; align-items: start;
+  }
+
+  .sidebar {
+    position: sticky; top: 24px; max-height: calc(100vh - 48px);
+    overflow-y: auto; padding: 2px 8px 16px 0;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  .brand-mark {
+    display: flex; align-items: center; gap: 8px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--primary);
+  }
+  .brand-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--primary); display: inline-block; }
+  .brand-title { font-size: 17px; font-weight: 750; letter-spacing: -0.02em; margin-top: 7px; }
+  .brand-sub { font-size: 12px; color: var(--muted-fg); line-height: 1.55; margin-top: 3px; }
+  .toc-nav { margin-top: 18px; }
+  .toc-group-label {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted-fg); margin: 16px 0 5px; padding-left: 10px;
+  }
+  .toc-group-label:first-child { margin-top: 0; }
+  .toc-link {
+    display: flex; align-items: baseline; gap: 7px;
+    padding: 5px 10px; margin-bottom: 1px;
+    border-left: 2px solid transparent; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--muted-fg); font-size: 13px; line-height: 1.5; text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .toc-link:hover { color: var(--card-fg); background: var(--secondary); text-decoration: none; }
+  .toc-link.active {
+    color: var(--primary); background: var(--secondary);
+    border-left-color: var(--primary); font-weight: 650;
+  }
+  .toc-num {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px; color: var(--muted-fg); flex-shrink: 0; min-width: 18px;
+  }
+  .toc-link.active .toc-num { color: var(--primary); }
+  .toc-text { overflow-wrap: anywhere; }
+
+  .content { max-width: 1040px; min-width: 0; width: 100%; }
+  .toc-mobile { display: none; }
+
+  .hero {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 30px 32px 24px;
+    box-shadow: var(--shadow-sm); margin-bottom: 34px;
+  }
+  .hero-eyebrow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted-fg); margin-bottom: 14px;
+  }
+  .hero-eyebrow .eyebrow-pill {
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 2px 9px; background: var(--bg); color: var(--card-fg); letter-spacing: 0.04em;
+  }
+  .hero h1 {
+    margin: 0 0 10px; font-size: 38px; line-height: 1.16; font-weight: 800;
+    letter-spacing: -0.035em; color: var(--card-fg);
+  }
+  .hero h1 .h1-en {
+    display: inline-block; vertical-align: middle; margin-left: 10px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px; font-weight: 500; letter-spacing: 0.01em; color: var(--muted-fg);
+    white-space: nowrap;
+  }
+  .hero-lede { margin: 0 0 20px; max-width: 820px; font-size: 16px; line-height: 1.75; color: var(--muted-fg); }
+  .hero-lede strong { color: var(--card-fg); }
+  .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .hero-stat {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; min-width: 0;
+  }
+  .hero-stat .label {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted-fg);
+  }
+  .hero-stat .value {
+    margin-top: 2px; font-size: 17px; font-weight: 750; line-height: 1.35;
+    font-variant-numeric: tabular-nums; color: var(--card-fg);
+  }
+  .hero-stat .sub { margin-top: 1px; font-size: 11.5px; line-height: 1.45; color: var(--muted-fg); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .hero-note { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--muted-fg); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 34px; padding: 0 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--card); color: var(--card-fg);
+    font-family: inherit; font-size: 13px; font-weight: 550; line-height: 1;
+    cursor: pointer; white-space: nowrap; text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .btn:hover { background: var(--secondary); color: var(--card-fg); text-decoration: none; }
+  .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-hover); color: var(--primary-fg); border-color: var(--primary-hover); }
+  .btn-icon { width: 34px; padding: 0; }
+  .btn svg { display: block; flex-shrink: 0; }
+  .icon-sun { display: none; }
+  [data-theme="dark"] .icon-sun { display: block; }
+  [data-theme="dark"] .icon-moon { display: none; }
+
+  .doc-section { margin-bottom: 46px; scroll-margin-top: 24px; }
+  .doc-section > h2 {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 9px;
+    margin: 0 0 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    font-size: 25px; line-height: 1.35; font-weight: 750; letter-spacing: -0.025em; color: var(--card-fg);
+  }
+  .h2-num {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px; font-weight: 650; letter-spacing: 0.03em;
+    color: var(--muted-fg); background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 2px 7px; line-height: 1.5; flex-shrink: 0;
+  }
+  .h2-title { min-width: 0; overflow-wrap: anywhere; }
+  .anchor {
+    font-size: 15px; font-weight: 500; color: var(--muted-fg);
+    opacity: 0; transition: opacity 0.15s ease; text-decoration: none;
+  }
+  .doc-section > h2:hover .anchor, .anchor:focus { opacity: 1; text-decoration: none; }
+
+  .version-tag {
+    display: inline-block; margin: 2px 0 10px; padding: 2px 9px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px; line-height: 1.65; color: var(--muted-fg);
+    background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+  }
+  .section-lead { margin: 8px 0 14px; font-size: 15.5px; line-height: 1.75; color: var(--muted-fg); }
+  .doc-section h3 {
+    margin: 26px 0 9px; font-size: 18px; line-height: 1.4; font-weight: 700;
+    letter-spacing: -0.012em; color: var(--card-fg);
+  }
+  .doc-section h4 { margin: 20px 0 8px; font-size: 15.5px; font-weight: 700; }
+  .doc-section p { margin: 9px 0; }
+  .doc-section ul, .doc-section ol { margin: 9px 0 12px; padding-left: 22px; }
+  .doc-section li { margin: 5px 0; }
+  .doc-section li::marker { color: var(--muted-fg); }
+
+  :not(pre) > code {
+    background: var(--inline-code-bg); color: var(--inline-code-fg);
+    border: 1px solid var(--code-border); border-radius: 5px;
+    padding: 1px 5px; font-size: 0.88em; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .doc-section p, .doc-section li { overflow-wrap: break-word; }
+
+  .codeblock {
+    margin: 14px 0 16px; background: var(--code-bg);
+    border: 1px solid var(--code-border); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm); overflow: hidden;
+  }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 12px; background: var(--code-head-bg); border-bottom: 1px solid var(--code-border);
+  }
+  .code-lang {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--muted-fg);
+  }
+  .copy-btn {
+    appearance: none; border: 1px solid var(--code-border); background: var(--card);
+    color: var(--muted-fg); border-radius: 5px; padding: 3px 9px;
+    font-family: inherit; font-size: 11.5px; line-height: 1.5; cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .copy-btn:hover { color: var(--card-fg); border-color: var(--ring); }
+  .copy-btn.copied { color: var(--ok); border-color: var(--ok-border); }
+  .codeblock pre {
+    margin: 0; padding: 14px 16px; overflow-x: auto; background: var(--code-bg); color: var(--code-fg);
+    font-size: 13px; line-height: 1.68; tab-size: 4; white-space: pre; word-break: normal;
+    -webkit-overflow-scrolling: touch;
+  }
+  .codeblock pre code { font-size: inherit; background: transparent; border: none; padding: 0; color: inherit; overflow-wrap: normal; }
+  .codeblock pre:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .tok-comment { color: var(--code-comment); font-style: italic; }
+  .tok-keyword { color: var(--code-keyword); }
+  .tok-string { color: var(--code-string); }
+  .tok-type { color: var(--code-type); }
+  .tok-number { color: var(--code-number); }
+  .tok-macro { color: var(--code-macro); }
+  .tok-atom { color: var(--code-atom); }
+
+  .table-wrap {
+    width: 100%; max-width: 100%; overflow-x: auto; margin: 14px 0 18px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm); -webkit-overflow-scrolling: touch;
+  }
+  .table-wrap table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13.5px; line-height: 1.65; }
+  .table-wrap th {
+    padding: 9px 12px; text-align: left; font-weight: 650; white-space: nowrap;
+    background: var(--secondary); color: var(--card-fg); border-bottom: 1px solid var(--border);
+  }
+  .table-wrap td { padding: 9px 12px; vertical-align: top; border-bottom: 1px solid var(--border); }
+  .table-wrap tbody tr:last-child td { border-bottom: none; }
+  .table-wrap tbody tr:hover { background: var(--secondary); }
+  .table-wrap td code, .table-wrap th code { font-size: 12px; }
+
+  .callout {
+    margin: 16px 0 18px; padding: 13px 16px; border: 1px solid var(--border);
+    border-left: 3px solid var(--info); border-radius: var(--radius);
+    background: var(--card); box-shadow: var(--shadow-sm);
+  }
+  .callout-note, .callout-info { background: var(--info-bg); border-left-color: var(--info); }
+  .callout-tip { background: var(--ok-bg); border-left-color: var(--ok); }
+  .callout-warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .callout-danger { background: var(--err-bg); border-left-color: var(--err); }
+  .callout-title {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-bottom: 5px; font-size: 13.5px; font-weight: 700; color: var(--card-fg);
+  }
+  .callout-tag {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+    border: 1px solid currentColor; border-radius: 4px; padding: 0 6px; line-height: 1.65;
+  }
+  .callout-note .callout-tag, .callout-info .callout-tag { color: var(--info); }
+  .callout-tip .callout-tag { color: var(--ok); }
+  .callout-warn .callout-tag { color: var(--warn); }
+  .callout-danger .callout-tag { color: var(--err); }
+  .callout-body { font-size: 14px; line-height: 1.75; }
+  .callout-body > :first-child { margin-top: 0; }
+  .callout-body > :last-child { margin-bottom: 0; }
+  .callout-body p { margin: 6px 0; }
+  .callout-body ul, .callout-body ol { margin: 6px 0; padding-left: 20px; }
+  .callout-body .codeblock { margin: 10px 0; }
+  .callout-body .table-wrap { margin: 10px 0; box-shadow: none; }
+
+  details.qa {
+    margin: 10px 0; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden;
+  }
+  details.qa summary {
+    position: relative; display: block; padding: 12px 42px 12px 14px;
+    font-size: 14px; font-weight: 600; line-height: 1.65; color: var(--card-fg);
+    cursor: pointer; user-select: none; list-style: none;
+  }
+  details.qa summary::-webkit-details-marker { display: none; }
+  details.qa summary::after {
+    content: "+"; position: absolute; right: 14px; top: 10px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 17px; font-weight: 500; line-height: 1.2; color: var(--muted-fg);
+  }
+  details.qa[open] summary::after { content: "−"; color: var(--primary); }
+  details.qa summary:hover { background: var(--secondary); }
+  details.qa[open] summary { border-bottom: 1px solid var(--border); }
+  details.qa summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .qa-body { padding: 12px 14px 13px; font-size: 14px; line-height: 1.78; }
+  .qa-body p { margin: 0 0 8px; }
+  .qa-body > :last-child { margin-bottom: 0; }
+  .qa-body code { overflow-wrap: anywhere; }
+
+  .card-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 12px; margin: 16px 0 20px;
+  }
+  .mini-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 13px 15px 14px; box-shadow: var(--shadow-sm); min-width: 0;
+  }
+  .mini-num {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted-fg);
+  }
+  .mini-card h3 { margin: 3px 0 6px; font-size: 14.5px; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; }
+  .mini-card p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--muted-fg); }
+  .mini-card strong { color: var(--card-fg); }
+  .mini-card code { font-size: 11.5px; }
+
+  .colophon {
+    margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px;
+    font-size: 12px; line-height: 1.7; color: var(--muted-fg);
+  }
+
+  #backToTop {
+    position: fixed; right: 22px; bottom: 22px; width: 38px; height: 38px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--card-fg);
+    font-size: 16px; line-height: 1; cursor: pointer; box-shadow: var(--shadow-md);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease, background 0.15s ease; z-index: 40;
+  }
+  #backToTop.show { opacity: 1; pointer-events: auto; }
+  #backToTop:hover { background: var(--secondary); }
+
+  .toc-mobile {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 11px 14px; margin-bottom: 16px; box-shadow: var(--shadow-sm);
+  }
+  .toc-mobile summary {
+    cursor: pointer; font-size: 14px; font-weight: 650; color: var(--card-fg);
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  .toc-mobile summary::-webkit-details-marker { display: none; }
+  .toc-mobile summary::after { content: "展开"; font-size: 11.5px; font-weight: 500; color: var(--muted-fg); }
+  .toc-mobile[open] summary::after { content: "收起"; }
+  .toc-mobile .toc-nav { margin-top: 12px; }
+
+  @media (max-width: 1080px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 16px 56px; }
+    .sidebar { display: none; }
+    .toc-mobile { display: block; }
+    .content { max-width: none; }
+    .doc-section > h2 { scroll-margin-top: 16px; }
+  }
+  @media (max-width: 700px) {
+    body { font-size: 14.5px; }
+    .hero { padding: 22px 18px 18px; border-radius: var(--radius); margin-bottom: 24px; }
+    .hero h1 { font-size: 30px; }
+    .hero h1 .h1-en { display: block; margin: 6px 0 0; white-space: normal; }
+    .hero-lede { font-size: 15px; margin-bottom: 16px; }
+    .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-stat .value { font-size: 15.5px; }
+    .doc-section > h2 { font-size: 21px; gap: 7px; }
+    .doc-section h3 { font-size: 16.5px; margin-top: 22px; }
+    .codeblock pre { font-size: 12px; padding: 12px 12px; }
+    .callout { padding: 12px 13px; }
+    #backToTop { right: 14px; bottom: 14px; }
+  }
+  @media (max-width: 420px) {
+    .hero-stats { grid-template-columns: minmax(0, 1fr); }
+    .hero-actions .btn { flex: 1 1 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+
+  @media print {
+    body { background: var(--card); font-size: 11pt; padding: 0; }
+    .progress, .sidebar, .toc-mobile, .hero-actions, #backToTop, .copy-btn, .anchor { display: none !important; }
+    .layout { display: block; max-width: none; padding: 0; }
+    .content { max-width: none; width: 100%; }
+    .hero { box-shadow: none; break-inside: avoid; margin-bottom: 20px; padding: 18px 20px; }
+    .hero h1 { font-size: 28px; }
+    .doc-section { margin-bottom: 28px; break-inside: auto; }
+    .doc-section > h2 { break-after: avoid; }
+    .doc-section h3 { break-after: avoid; }
+    .codeblock, .callout, .table-wrap, details.qa, .mini-card { box-shadow: none; }
+    .codeblock pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+    .codeblock { break-inside: avoid; }
+    .callout { break-inside: avoid; }
+    details.qa { break-inside: avoid; }
+    details.qa > summary { border-bottom: 1px solid var(--border); }
+    .table-wrap { overflow: visible; }
+    .table-wrap table { min-width: 0; font-size: 9.5pt; }
+    .table-wrap th, .table-wrap td { padding: 6px 8px; }
+    a { color: var(--card-fg); text-decoration: none; }
+    .card-grid { gap: 8px; }
+    .mini-card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="目录">
+    <div class="brand-mark"><span class="brand-dot"></span>RUST / REVIEW</div>
+    <div class="brand-title">Rust 复习手册</div>
+    <div class="brand-sub">2026-12 版 · 核验于 2026-12-19<br>stable 1.100.1 · beta 1.101.0</div>
+    <nav class="toc-nav" aria-label="章节导航">
+<div class="toc-group-label">开始</div>
+<a class="toc-link" href="#quick"><span class="toc-num">00</span><span class="toc-text">10 分钟速览</span></a>
+<div class="toc-group-label">语言核心</div>
+<a class="toc-link" href="#ownership"><span class="toc-num">01</span><span class="toc-text">所有权、借用与生命周期</span></a>
+<a class="toc-link" href="#traits"><span class="toc-num">02</span><span class="toc-text">Trait、泛型与多态</span></a>
+<a class="toc-link" href="#errors"><span class="toc-num">03</span><span class="toc-text">错误处理与 panic 边界</span></a>
+<a class="toc-link" href="#std"><span class="toc-num">04</span><span class="toc-text">集合、迭代器、字符串与数字</span></a>
+<div class="toc-group-label">并发、工程与 unsafe</div>
+<a class="toc-link" href="#concurrency"><span class="toc-num">05</span><span class="toc-text">智能指针、内部可变性与并发</span></a>
+<a class="toc-link" href="#async"><span class="toc-num">06</span><span class="toc-text">async/await 与 Tokio</span></a>
+<a class="toc-link" href="#cargo"><span class="toc-num">07</span><span class="toc-text">Cargo、模块、feature 与测试工具</span></a>
+<a class="toc-link" href="#unsafe"><span class="toc-num">08</span><span class="toc-text">Unsafe 与 Nomicon 核心</span></a>
+<a class="toc-link" href="#ffi"><span class="toc-num">09</span><span class="toc-text">FFI、布局与分配器</span></a>
+<div class="toc-group-label">版本专题</div>
+<a class="toc-link" href="#edition-2024"><span class="toc-num">10</span><span class="toc-text">Rust 2024 Edition 迁移与必知变化</span></a>
+<a class="toc-link" href="#releases"><span class="toc-num">11</span><span class="toc-text">Rust 1.85 → 1.100 变化时间线与新能力</span></a>
+<div class="toc-group-label">实战与自测</div>
+<a class="toc-link" href="#errors-cheatsheet"><span class="toc-num">12</span><span class="toc-text">编译错误速查：看到报错先想哪条</span></a>
+<a class="toc-link" href="#idioms-review"><span class="toc-num">13</span><span class="toc-text">惯用法、性能与代码审查清单</span></a>
+<a class="toc-link" href="#selftest"><span class="toc-num">14</span><span class="toc-text">自测：25 题检查是否真的捡回来了</span></a>
+<div class="toc-group-label">模式控制流专题</div>
+<a class="toc-link" href="#patterns"><span class="toc-num">16</span><span class="toc-text">match、if let、? 模式控制流专题</span></a>
+<div class="toc-group-label">附录</div>
+<a class="toc-link" href="#sources"><span class="toc-num">15</span><span class="toc-text">资料、核验说明与更新方法</span></a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <details class="toc-mobile">
+      <summary>目录 · 17 节</summary>
+      <nav class="toc-nav" aria-label="移动端章节导航">
+<div class="toc-group-label">开始</div>
+<a class="toc-link" href="#quick"><span class="toc-num">00</span><span class="toc-text">10 分钟速览</span></a>
+<div class="toc-group-label">语言核心</div>
+<a class="toc-link" href="#ownership"><span class="toc-num">01</span><span class="toc-text">所有权、借用与生命周期</span></a>
+<a class="toc-link" href="#traits"><span class="toc-num">02</span><span class="toc-text">Trait、泛型与多态</span></a>
+<a class="toc-link" href="#errors"><span class="toc-num">03</span><span class="toc-text">错误处理与 panic 边界</span></a>
+<a class="toc-link" href="#std"><span class="toc-num">04</span><span class="toc-text">集合、迭代器、字符串与数字</span></a>
+<div class="toc-group-label">并发、工程与 unsafe</div>
+<a class="toc-link" href="#concurrency"><span class="toc-num">05</span><span class="toc-text">智能指针、内部可变性与并发</span></a>
+<a class="toc-link" href="#async"><span class="toc-num">06</span><span class="toc-text">async/await 与 Tokio</span></a>
+<a class="toc-link" href="#cargo"><span class="toc-num">07</span><span class="toc-text">Cargo、模块、feature 与测试工具</span></a>
+<a class="toc-link" href="#unsafe"><span class="toc-num">08</span><span class="toc-text">Unsafe 与 Nomicon 核心</span></a>
+<a class="toc-link" href="#ffi"><span class="toc-num">09</span><span class="toc-text">FFI、布局与分配器</span></a>
+<div class="toc-group-label">版本专题</div>
+<a class="toc-link" href="#edition-2024"><span class="toc-num">10</span><span class="toc-text">Rust 2024 Edition 迁移与必知变化</span></a>
+<a class="toc-link" href="#releases"><span class="toc-num">11</span><span class="toc-text">Rust 1.85 → 1.100 变化时间线与新能力</span></a>
+<div class="toc-group-label">实战与自测</div>
+<a class="toc-link" href="#errors-cheatsheet"><span class="toc-num">12</span><span class="toc-text">编译错误速查：看到报错先想哪条</span></a>
+<a class="toc-link" href="#idioms-review"><span class="toc-num">13</span><span class="toc-text">惯用法、性能与代码审查清单</span></a>
+<a class="toc-link" href="#selftest"><span class="toc-num">14</span><span class="toc-text">自测：25 题检查是否真的捡回来了</span></a>
+<div class="toc-group-label">模式控制流专题</div>
+<a class="toc-link" href="#patterns"><span class="toc-num">16</span><span class="toc-text">match、if let、? 模式控制流专题</span></a>
+<div class="toc-group-label">附录</div>
+<a class="toc-link" href="#sources"><span class="toc-num">15</span><span class="toc-text">资料、核验说明与更新方法</span></a>
+      </nav>
+    </details>
+
+    <header class="hero">
+      <div class="hero-eyebrow">
+        <span class="eyebrow-pill">Review Handbook</span>
+        <span>TRPL + Rustonomicon → Rust 2024 / 1.100</span>
+      </div>
+      <h1>Rust 复习手册<span class="h1-en">2026-12</span></h1>
+      <p class="hero-lede">给系统学过《Rust 程序设计语言》与 Rustonomicon、但一段时间没写而手生了的人：用 <strong>10 分钟</strong>捡回核心心智模型，再用 <strong>1 小时</strong>对齐 Rust 2024 Edition 与 <strong>1.85 → 1.100.1</strong> 的变化，最后用 25 道自测题确认自己真的还记得。</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="label">最新稳定</div>
+          <div class="value">1.100.1</div>
+          <div class="sub">2026-11-27 发布 · 修复 Iterator 推断回归</div>
+        </div>
+        <div class="hero-stat">
+          <div class="label">下一版本</div>
+          <div class="value">1.101.0</div>
+          <div class="sub">计划 2026-12-24 · 核验日仍为 beta</div>
+        </div>
+        <div class="hero-stat">
+          <div class="label">Edition 基线</div>
+          <div class="value">Rust 2024</div>
+          <div class="sub">1.85+ · 按 crate 独立启用</div>
+        </div>
+        <div class="hero-stat">
+          <div class="label">内容核验</div>
+          <div class="value">2026-12-19</div>
+          <div class="sub">官方公告 / 文档 + 本机 rustc 1.94 验证部分示例</div>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#quick">先看 10 分钟速览</a>
+        <a class="btn" href="#edition-2024">Rust 2024 变化</a>
+        <a class="btn" href="#releases">1.85 → 1.100 时间线</a>
+        <a class="btn" href="#errors-cheatsheet">编译错误速查</a>
+        <a class="btn" href="#selftest">自测 25 题</a>
+        <button class="btn btn-icon" id="printBtn" type="button" title="打印或保存为 PDF" aria-label="打印或保存为 PDF">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+        </button>
+        <button class="btn btn-icon" id="themeToggle" type="button" title="切换浅色 / 深色主题" aria-label="切换主题">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1 -9 -9Z"/></svg>
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+      </div>
+      <p class="hero-note">阅读路线：只有 10 分钟 → 速览 + 2024 变化表；有 45 分钟 → §01–§08 + §10；准备写代码 → 加 §09、§12 错误速查与 §13 审查清单，最后做 §14 自测。示例带 <code>1.95+</code>、<code>1.98+</code>、<code>1.99+</code>、<code>1.100+</code> 标记的 API 需要对应工具链。</p>
+    </header>
+
+<section class="doc-section" id="quick">
+<h2><span class="h2-num">00</span><span class="h2-title">10 分钟速览</span><a class="anchor" href="#quick" aria-label="本节链接">#</a></h2>
+<p class="section-lead">如果今天只有 10 分钟，只读这一节。每条都写成“结论 + 最常见的误解”，后面各章再展开。</p>
+<div class="card-grid">
+<div class="mini-card"><div class="mini-num">01</div><h3>所有权</h3><p>每个值同时只有一个所有者；赋值、传参默认是<strong>移动</strong>；只有 <code>Copy</code> 类型才隐式复制。移动后原变量失效，<code>clone()</code> 是显式复制，不是消错按钮。</p></div>
+<div class="mini-card"><div class="mini-num">02</div><h3>借用</h3><p><code>&amp;T</code> 可同时多个、只读；<code>&amp;mut T</code> 只能一个、可写；两者不能重叠使用。安全 Rust 中通过 <code>&amp;T</code> 改值的唯一底层例外是 <code>UnsafeCell</code>。</p></div>
+<div class="mini-card"><div class="mini-num">03</div><h3>生命周期</h3><p>引用不能比数据源活得更久；NLL 让借用到最后一次使用为止。<code>T: 'static</code> 表示“不含非静态借用”，<code>String</code> 也满足。E0597/E0716 先找临时值。</p></div>
+<div class="mini-card"><div class="mini-num">04</div><h3>Trait 多态</h3><p>泛型与 <code>impl Trait</code> 参数是静态分发（单态化）；<code>dyn Trait</code> 是 vtable 动态分发，要求 dyn 兼容。返回位置的 <code>impl Trait</code> 是具体但不透明类型，调用方不能命名它。</p></div>
+<div class="mini-card"><div class="mini-num">05</div><h3>错误处理</h3><p>可恢复错误用 <code>Result</code> + <code>?</code>；库暴露具体错误类型，应用层补充上下文。<code>panic!</code> 只用于 bug 或不变量被破坏，不用于普通输入、IO 或网络错误。</p></div>
+<div class="mini-card"><div class="mini-num">06</div><h3>共享可变</h3><p>单线程用 <code>Rc&lt;RefCell&lt;T&gt;&gt;</code>，多线程用 <code>Arc&lt;Mutex&lt;T&gt;&gt;</code> 或 <code>Arc&lt;RwLock&lt;T&gt;&gt;</code>。不要跨 <code>.await</code> 持有锁或 <code>RefCell</code> 借用；<code>RefCell</code> 与锁都不会延长 guard 的生命。</p></div>
+<div class="mini-card"><div class="mini-num">07</div><h3>Send / Sync</h3><p><code>Send</code>：所有权可转移到别的线程；<code>Sync</code>：<code>&amp;T</code> 可被多个线程共享。<code>Rc</code>、<code>RefCell</code> 都不是；<code>MutexGuard</code> 通常不是 <code>Send</code>。手写 <code>unsafe impl</code> 是在承诺不变量。</p></div>
+<div class="mini-card"><div class="mini-num">08</div><h3>async</h3><p><code>async fn</code> 返回惰性 <code>Future</code>，被 executor 轮询才推进；<code>spawn</code> 要求 <code>Send + 'static</code>；<code>select!</code> 会丢弃输掉的 future，要检查取消安全；阻塞或重 CPU 放 <code>spawn_blocking</code> 或专用线程。</p></div>
+<div class="mini-card"><div class="mini-num">09</div><h3>unsafe</h3><p><code>unsafe</code> 只解锁五类操作：解引用裸指针、调用 unsafe 函数、访问可变静态量、实现 unsafe trait、访问 union 字段。它不关闭借用检查；soundness 靠你守住有效值、对齐、初始化、别名、provenance 与析构约定。</p></div>
+<div class="mini-card"><div class="mini-num">10</div><h3>Drop 与临时值</h3><p>局部变量按声明逆序析构，结构体字段按声明顺序析构；<code>let _ = x</code> 立即丢弃，<code>let _x = x</code> 绑定到作用域末尾。需要时可把所有权“换出来”：<code>mem::take</code>、<code>mem::replace</code>、<code>Option::take</code>。</p></div>
+<div class="mini-card"><div class="mini-num">11</div><h3>Cargo 与工程</h3><p><code>check</code> / <code>clippy</code> / <code>fmt</code> / <code>test</code> / <code>doc</code> / <code>tree -e features</code> 是基本功。feature 必须是加性的且会合并；edition 按 crate 独立选择；<code>rust-version</code> 声明 MSRV；CI 用 <code>--locked</code>。</p></div>
+<div class="mini-card"><div class="mini-num">12</div><h3>2024 与最新版</h3><p>2024 Edition 自 1.85 稳定。最容易撞的四项：<code>if let</code>/尾表达式临时作用域、RPIT 捕获所有生命周期、<code>unsafe extern</code> 与 unsafe 属性、禁止引用 <code>static mut</code>。1.100 稳定了 <code>!</code>、Allocator、DropGuard，并把旧 edition 的 never type fallback 也改成 <code>!</code>。</p></div>
+</div>
+<div class="callout callout-note"><div class="callout-title"><span class="callout-tag">说明</span><span class="callout-heading">怎么用这本手册</span></div><div class="callout-body"><ul><li><strong>只有 10 分钟</strong>：读本节 → 看 §10 的 2024 变化表 → 扫一眼 §11 的版本时间线。</li><li><strong>有 45 分钟</strong>：§00 → §01 到 §08，每节的标题、表格、代码和 <code>坑</code> 提示优先 → §10。</li><li><strong>有一小时且准备写代码</strong>：加读 §09、§12 错误速查、§13 审查清单，最后做 §14 自测题（先答再展开）。</li><li><strong>只关心新版本</strong>：直接看 §10、§11；其中带 <code>1.94+</code>、<code>1.100+</code> 标签的示例需要对应版本的工具链，写代码前先用 <code>rustc --version</code> 确认。</li></ul></div></div>
+</section>
+<section class="doc-section" id="ownership">
+<h2><span class="h2-num">01</span><span class="h2-title">所有权、借用与生命周期</span><a class="anchor" href="#ownership" aria-label="本节链接">#</a></h2>
+<span class="version-tag">基础 · 2024 有临时作用域变化</span>
+<h3>1.1 移动、复制与 Drop</h3>
+<ul><li><strong>移动是默认值</strong>。<code>let b = a;</code> 之后 <code>a</code> 不可再用；函数传参、返回、放进集合同理。移动只是位拷贝加“旧变量失效”的编译期约束。</li><li><strong><code>Copy</code> 是隐式复制的标记 trait</strong>：要求所有字段都 <code>Copy</code>，且类型不能实现 <code>Drop</code>。常见：整数、浮点、<code>bool</code>、<code>char</code>、<code>&amp;T</code>、共享引用、由它们组成的数组/元组；<code>String</code>、<code>Vec&lt;T&gt;</code>、<code>Box&lt;T&gt;</code> 不是 <code>Copy</code>。</li><li><strong><code>Clone</code> 是显式深/浅复制</strong>，可能分配内存。<code>clone()</code> 合法，但先问：是真需要第二份所有权，还是只想借用/重排流程/用索引？</li><li><strong><code>Drop::drop</code> 不能手动调用</strong>；作用域结束自动运行，或 <code>drop(x)</code>、<code>ptr::drop_in_place</code>、<code>mem::drop</code>。<code>Drop</code> 里 panic 时若正在展开另一个 panic，进程会直接 abort。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let s1 = String::from("hello");
+let s2 = s1;            // 移动：s1 失效
+// println!("{s1}");     // E0382: borrow of moved value
+
+let x = 5;
+let y = x;              // i32: Copy，x 仍可用
+let z = x + y;
+
+#[derive(Clone, Debug)]
+struct Config { name: String }
+let c2 = Config { name: "dev".into() };
+let c3 = c2.clone();    // 显式复制；String 会分配</code></pre></div>
+<h3>1.2 借用规则与 NLL</h3>
+<p>同一时刻，对同一份数据只能处于以下之一：</p>
+<ol><li>任意多个共享借用 <code>&amp;T</code>（只读）；</li><li>恰好一个可变借用 <code>&amp;mut T</code>（独占读写）；</li><li>没有借用，直接由所有者使用或移动。</li></ol>
+<p>借用检查器（NLL，非词法生命周期）按“最后一次使用”结束借用，而不是按花括号结束；因此把可变借用的使用挪到后面，常常就能编译。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let mut v = vec![1, 2, 3];
+let first = &amp;v[0];
+println!("{first}");    // first 最后一次使用：不可变借用在此结束
+v.push(4);              // OK</code></pre></div>
+<div class="callout callout-tip"><div class="callout-title"><span class="callout-tag">技巧</span><span class="callout-heading">借用报错时的优先修复顺序</span></div><div class="callout-body"><ol><li><strong>缩小借用范围</strong>：把 <code>&amp;x</code>、<code>x.borrow_mut()</code>、<code>lock()</code> 的 guard 放进更小的块；不要跨 <code>await</code> 或循环迭代持有。</li><li><strong>拆开字段或结构</strong>：同时可变借用两个不同字段是允许的；切片用 <code>split_at_mut</code>、<code>chunks_mut</code> 或 <code>get_disjoint_mut</code>（1.86+）。</li><li><strong>交出/换出所有权</strong>：<code>mem::take</code>、<code>mem::replace</code>、<code>Option::take</code>、<code>std::mem::swap</code>；集合元素需要“先取出、处理、再放回”。</li><li><strong>索引代替引用</strong>：先记录下标，释放借用后再访问。</li><li><strong>最后才考虑</strong> <code>Rc&lt;RefCell&lt;T&gt;&gt;</code> / <code>Arc&lt;Mutex&lt;T&gt;&gt;</code>：它们把编译期检查换成运行时失败或锁开销，不是通用橡皮擦。</li></ol></div></div>
+<h3>1.3 生命周期：关系，不是“活多久”</h3>
+<p>生命周期参数描述“引用必须有效的作用域关系”，不会让对象活得更久。省略规则只适用于函数/方法签名（不适用于结构体、<code>impl</code> 块、类型别名）：</p>
+<ol><li>每个输入引用各自得到一个不同的匿名生命周期参数；</li><li>如果只有一个输入生命周期，输出引用使用它；</li><li>如果有 <code>&amp;self</code> 或 <code>&amp;mut self</code>，输出引用使用 <code>self</code> 的生命周期。</li></ol>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn longest&lt;'a&gt;(x: &amp;'a str, y: &amp;'a str) -&gt; &amp;'a str {
+    if x.len() &gt;= y.len() { x } else { y }
+}
+
+fn first_word(s: &amp;str) -&gt; &amp;str {           // 编译器补成 fn first_word&lt;'a&gt;(s: &amp;'a str) -&gt; &amp;'a str
+    s.split_whitespace().next().unwrap_or("")
+}
+
+impl Config {
+    fn name(&amp;self) -&gt; &amp;str { &amp;self.name }  // 输出生命周期来自 &amp;self
+}</code></pre></div>
+<ul><li><strong><code>&amp;'static T</code></strong>：指向程序整个运行期都有效的数据（字符串字面量、<code>Box::leak</code> 的返回值等）。</li><li><strong><code>T: 'static</code></strong>：表示 <code>T</code> 不包含任何非 <code>'static</code> 的借用；<code>String</code>、<code>Vec&lt;i32&gt;</code>、<code>i32</code> 都满足，并不要求 <code>T</code> 本身是静态内存。<code>Box&lt;dyn Trait&gt;</code> 默认就是 <code>Box&lt;dyn Trait + 'static&gt;</code>。</li><li><strong>高阶生命周期（HRTB）</strong>：<code>for&lt;'a&gt; Fn(&amp;'a str) -&gt; &amp;'a str</code>；<code>for&lt;'a&gt;</code> 常可省略为 <code>Fn(&amp;str) -&gt; &amp;str</code>。闭包和 <code>Fn</code> 返回引用时想不清生命周期，多半需要 HRTB 或 <code>AsyncFn</code>（异步闭包见 §06）。</li><li><strong>结构体持有引用</strong>必须显式写生命周期参数；如果你不想管理，就先考虑直接拥有数据（<code>String</code>、<code>Vec&lt;T&gt;</code>、<code>Arc&lt;str&gt;</code>）。</li><li><strong>返回引用报错</strong>（E0515/E0597）：不能返回指向局部变量的引用。要么返回拥有所有权的值，要么返回索引/区间，要么把数据交给调用者。</li></ul>
+<h3>1.4 临时值：E0716/E0597 的常客</h3>
+<p>函数调用、<code>?</code>、<code>format!</code>、<code>String::from</code> 等产生的值会落入临时值作用域。两个高频坑：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn make() -&gt; String { String::from("hi") }
+
+let s = make().as_str();          // E0716: temporary value dropped while borrowed
+let owned = make();
+let s2 = owned.as_str();          // OK：数据源绑定到了局部变量
+
+let n = make().len();             // OK：只需要临时值的长度，不保留引用</code></pre></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::sync::Mutex;
+let m = Mutex::new(0);
+m.lock().unwrap().clone();        // guard 在语句末释放
+// let g = m.lock().unwrap();      // 若需要长期持有，显式绑定，并注意作用域</code></pre></div>
+<p><code>let _ = expr;</code> 会立刻丢弃值；<code>let _guard = expr;</code> 则绑定到作用域末尾，这是 RAII guard 能生效的原因。<strong>2024 Edition 收紧了 <code>if let</code> 与尾表达式的临时作用域</strong>，原先能编译的代码可能报 E0597/E0716；迁移方式见 §10。</p>
+<div class="callout callout-warn"><div class="callout-title"><span class="callout-tag">注意</span><span class="callout-heading">2024 之前写惯了的临时值技巧</span></div><div class="callout-body"><ul><li><code>let x = { &amp;String::from("1234") }.len();</code> 在 2021 能编译，2024 会失败：临时 <code>String</code> 在块结束时就被丢弃。把块结果先绑定成局部变量，或直接 <code>let x = "1234".len();</code>。</li><li>尾表达式返回借用临时值的结构时，2024 先丢弃临时值、再丢弃局部变量。用 <code>cargo fix --edition</code> 能定位大多问题，但不会替你决定语义，见 §10。</li></ul></div></div>
+</section>
+<section class="doc-section" id="traits">
+<h2><span class="h2-num">02</span><span class="h2-title">Trait、泛型与多态</span><a class="anchor" href="#traits" aria-label="本节链接">#</a></h2>
+<span class="version-tag">基础 · 1.86 trait upcasting · 1.100 稳定 !</span>
+<h3>2.1 五种“多态写法”怎么选</h3>
+<div class="table-wrap"><table><thead><tr><th>写法</th><th>分发方式</th><th>类型可命名性</th><th>常见用途与限制</th></tr></thead><tbody><tr><td>泛型参数 <code>T: Trait</code></td><td>静态（单态化）</td><td>调用方指定具体类型</td><td>库内热路径、零成本抽象；二进制膨胀、编译变慢</td></tr><tr><td>参数位置 <code>impl Trait</code></td><td>静态（匿名泛型）</td><td>调用方不能 turbofish 指定</td><td>简化函数签名；每个参数是独立匿名类型</td></tr><tr><td>返回位置 <code>impl Trait</code></td><td>静态（不透明具体类型）</td><td>调用方不能命名，只能通过 trait 使用</td><td>隐藏实现、返回迭代器/闭包/future；2024 捕获规则见 §10</td></tr><tr><td><code>&amp;dyn Trait</code> / <code>Box&lt;dyn Trait&gt;</code></td><td>动态（vtable）</td><td>具体类型被擦除</td><td>异构集合、插件/回调、减小单态化；有间接调用成本，要求 dyn 兼容</td></tr><tr><td><code>enum</code> 分派</td><td>静态（标签联合）</td><td>可命名</td><td>变体固定且可枚举时最地道；类型安全、无堆分配</td></tr></tbody></table></div>
+<ul><li><strong><code>impl Trait</code> 返回不是“随便某个实现了 Trait 的类型”</strong>，而是编译器选定的一个具体类型；函数内部所有 <code>return</code> 分支必须是同一个类型。需要返回不同分支时用 <code>Box&lt;dyn Trait&gt;</code> 或枚举。</li><li><strong>dyn 兼容（旧称 object safety）</strong>：trait 不能有返回 <code>Self</code> 的方法（除非 <code>where Self: Sized</code>）、泛型方法、关联常量；有关联类型时必须写出来，例如 <code>Box&lt;dyn Iterator&lt;Item = u8&gt;&gt;</code>。<code>clone</code> 这种要求 <code>Self: Sized</code> 的方法可以放在 <code>where Self: Sized</code> 里，从而不破坏 dyn 兼容。</li><li><strong>孤儿规则</strong>：不能为外部类型实现外部 trait；在 <code>impl&lt;P1..Pn&gt; ForeignTrait&lt;T1..Tn&gt; for T0</code> 中，至少要有一个类型（包括 <code>T0</code>）是本地类型，且它之前不能出现未被本地类型覆盖的泛型参数。最常见的合法做法是 newtype：<code>struct Wrapper(Vec&lt;u8&gt;);</code> 然后为 <code>Wrapper</code> 实现外部 trait。<code>&amp;T</code>、<code>&amp;mut T</code>、<code>Box&lt;T&gt;</code>、<code>Pin&lt;P&gt;</code> 是 fundamental，会穿透看内部类型。</li><li><strong>关联类型 vs 泛型参数</strong>：<code>Iterator&lt;Item = u8&gt;</code> 一个类型只能有一种 <code>Item</code>；<code>From&lt;T&gt;</code> 是泛型参数，同一个类型可以实现多个 <code>From&lt;A&gt;</code>、<code>From&lt;B&gt;</code>。需要“同一类型多种实现”时用泛型参数，需要更好类型推断和约束时用关联类型。</li></ul>
+<h3>2.2 相干性、blanket impl 与 trait 上溯</h3>
+<ul><li><code>impl&lt;T: Display&gt; MyTrait for T</code> 一旦存在，就不能再为任何实现了 <code>Display</code> 的本地类型单独实现 <code>MyTrait</code>——重叠实现（E0119）是硬错误，specialization 仍未稳定。设计库时谨慎使用 blanket impl。</li><li><strong>Trait object upcasting（1.86+）</strong>：可以把 <code>&amp;dyn Sub</code> / <code>Box&lt;dyn Sub&gt;</code> 向上转成 <code>&amp;dyn Super</code> / <code>Box&lt;dyn Super&gt;</code>，前提是 <code>trait Sub: Super</code>。结合 <code>Any</code> 时可以直接拿回 <code>&amp;dyn Any</code> 做向下转型，不必再手写 <code>as_any</code> 方法。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">trait Animal { fn name(&amp;self) -&gt; &amp;str; }
+trait Pet: Animal {}
+
+struct Dog;
+impl Animal for Dog { fn name(&amp;self) -&gt; &amp;str { "dog" } }
+impl Pet for Dog {}
+
+let pet: &amp;dyn Pet = &amp;Dog;
+let animal: &amp;dyn Animal = pet;   // Rust 1.86+：trait upcasting
+assert_eq!(animal.name(), "dog");</code></pre></div>
+<h3>2.3 <code>impl Trait</code> 返回值、RPITIT 与 async trait</h3>
+<ul><li>RPIT 的隐藏类型在函数体内固定；调用方只能使用声明的 trait bound。1.82 起可用精确捕获 <code>+ use&lt;'a, T&gt;</code>；<strong>2024 Edition 默认捕获作用域内所有生命周期</strong>（含未出现在签名中的输入生命周期），这会影响调用方的借用长度，详见 §10。</li><li><strong>trait 中的 RPITIT 与 <code>async fn</code> 自 1.75 稳定</strong>；1.87 起 RPITIT 也支持 <code>use&lt;..&gt;</code> 精确捕获。注意：<code>async fn</code> 在 trait 中返回的 future 默认不保证 <code>Send</code>，写泛型代码或 <code>tokio::spawn</code> 时常常需要 <code>-&gt; impl Future&lt;Output = T&gt; + Send</code>，或使用 <code>trait-variant</code> crate 生成 <code>Send</code> 版本。trait 中的 <code>async fn</code> 也不是 dyn 兼容的；需要 <code>dyn</code> 时用 <code>async-trait</code> crate（装箱 future）或把接口改成返回 <code>Pin&lt;Box&lt;dyn Future + Send + '_&gt;&gt;</code>。</li><li><strong>GAT（泛型关联类型，1.65 稳定）</strong>用于 lending iterator、<code>Fn</code> 家族等需要关联类型带生命周期的场景：</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">trait LendingIterator {
+    type Item&lt;'a&gt; where Self: 'a;
+    fn next(&amp;mut self) -&gt; Option&lt;Self::Item&lt;'_&gt;&gt;;
+}</code></pre></div>
+<ul><li><strong>never type <code>!</code>（1.100 稳定）</strong>：没有值的类型，表示发散计算（<code>return</code>、<code>break</code>、<code>panic!</code>、<code>std::process::exit</code>）。<code>!</code> 可以强制转换为任何类型；因此 <code>Result&lt;T, !&gt;</code> 只可能是 <code>Ok</code>，<code>match</code> 的某个分支 <code>return</code> 也能和另一分支统一类型。<code>std::convert::Infallible</code> 现在就是 <code>!</code> 的别名，所有旧 API 继续可用。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// 1.100+：! 可以用在任意类型位置
+fn always_ok() -&gt; Result&lt;u32, !&gt; { Ok(42) }
+
+fn caller() -&gt; Result&lt;(), String&gt; {
+    let n = always_ok()?;        // 错误分支是 !，可强转为 String
+    println!("{n}");
+    Ok(())
+}</code></pre></div>
+<div class="callout callout-warn"><div class="callout-title"><span class="callout-tag">注意</span><span class="callout-heading">1.100 的 never type fallback 变化</span></div><div class="callout-body"><p>1.100 不只稳定了 <code>!</code>，还把<strong>所有 edition</strong> 的 never type fallback 从 <code>()</code> 改成了 <code>!</code>（2024 早在 1.85 就这样）。极少数依赖“默认推断为 <code>()</code>”的泛型代码会突然报错，典型是忽略了一个泛型返回值、或 <code>?</code> 的残余类型没人约束。遇到时加显式类型标注/turbofish；先 <code>cargo update</code> 依赖，很多生态 crate 已修复。1.92 起相关 future-compat lint 已默认拒绝，遇到报错不要直接 <code>allow</code> 掉。</p></div></div>
+</section>
+<section class="doc-section" id="errors">
+<h2><span class="h2-num">03</span><span class="h2-title">错误处理与 panic 边界</span><a class="anchor" href="#errors" aria-label="本节链接">#</a></h2>
+<span class="version-tag">基础 · 1.89 Result::flatten · 1.92 无错误类型不再触发 must_use</span>
+<h3>3.1 库与应用的分工</h3>
+<ul><li><strong>库</strong>：返回具体、可匹配的错误枚举（实现 <code>std::error::Error + Display + Debug</code>，并保留 <code>source()</code> 链）。调用方要按错误类型分支，所以不要在公开 API 里返回 <code>anyhow::Error</code> 或 <code>Box&lt;dyn Error&gt;</code>。</li><li><strong>应用 / 二进制</strong>：在 <code>main</code> 或任务边界把错误聚合成人可读信息（<code>anyhow</code>、<code>eyre</code> 等），打印链路与上下文，返回退出码。</li><li><strong><code>?</code> 的机制</strong>：对 <code>Result&lt;T, E&gt;</code> 使用 <code>?</code> 会把 <code>E</code> 通过 <code>From</code> 转成当前函数的错误类型，并提前返回。等价于心写的 <code>match</code>，不是异常。<code>Option</code> 也能用 <code>?</code>，但只在返回 <code>Option</code> 的函数里。</li><li><strong><code>panic!</code></strong>：用于程序 bug、不变量被破坏、不可能发生的情况。用户输入错误、文件不存在、网络超时、JSON 字段缺失，都是可恢复错误，不应 panic。<code>catch_unwind</code> 只适合 FFI 边界、线程池隔离、测试等场景；<code>panic = "abort"</code> 时无法捕获，且 panic 跨越 <code>extern "C"</code> 边界是 UB（Rust 1.81 起在边界直接 abort）。</li><li><strong>测试/原型/不变量已证明</strong>时 <code>unwrap</code> / <code>expect</code> 可以接受；生产路径上的 <code>expect</code> 应写明被违反的不变量，例如 <code>.expect("invariant: len checked above")</code>。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// Cargo.toml: thiserror = "2"
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum LoadError {
+    #[error("读取配置失败")]
+    Io(#[from] std::io::Error),
+    #[error("第 {line} 行不是整数")]
+    Parse { line: usize, #[source] source: std::num::ParseIntError },
+}</code></pre></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::process::ExitCode;
+
+fn main() -&gt; ExitCode {
+    match run() {
+        Ok(()) =&gt; ExitCode::SUCCESS,
+        Err(err) =&gt; {
+            eprintln!("error: {err}");   // anyhow 可用 {err:#} 打印完整 source 链
+            ExitCode::FAILURE
+        }
+    }
+}</code></pre></div>
+<h3>3.2 Option / Result 常用组合子</h3>
+<div class="table-wrap"><table><thead><tr><th>需求</th><th>写法</th></tr></thead><tbody><tr><td>把 <code>None</code> 变成错误</td><td>`opt.ok_or_else(</td><td></td><td>MyError::Missing)?`</td></tr><tr><td>有值时转换，没有时给默认值</td><td><code>opt.map_or(default, f)</code>、<code>opt.map_or_else(g, f)</code></td></tr><tr><td>可失败的链式转换</td><td>`opt.and_then(</td><td>x</td><td>parse(x).ok())<code>、</code>res.and_then(</td><td>x</td><td>next(x))`</td></tr><tr><td>交换 <code>Option&lt;Result&lt;T, E&gt;&gt;</code> 与 <code>Result&lt;Option&lt;T&gt;, E&gt;</code></td><td><code>.transpose()</code></td></tr><tr><td>展平嵌套结果</td><td><code>res.flatten()</code>（1.89+）、<code>opt.flatten()</code></td></tr><tr><td>早退且避免右金字塔</td><td><code>let Some(x) = opt else { return Err(...); };</code></td></tr><tr><td>对错误类型做映射</td><td><code>.map_err(MyError::from)</code>、`.inspect_err(</td><td>e</td><td>tracing::warn!(?e))`</td></tr><tr><td>忽略成功值、保留 <code>?</code></td><td><code>foo()?;</code>；若错误类型不可构造（<code>!</code>/<code>Infallible</code>），1.92 起不会触发 <code>unused_must_use</code></td></tr></tbody></table></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn parse_port(s: &amp;str) -&gt; Result&lt;u16, String&gt; {
+    let port: u16 = s.trim().parse().map_err(|e| format!("端口无效: {e}"))?;
+    if port == 0 {
+        return Err("端口不能为 0".into());
+    }
+    Ok(port)
+}
+
+fn first_even(nums: &amp;[i32]) -&gt; Option&lt;i32&gt; {
+    nums.iter().copied().find(|n| n % 2 == 0)
+}</code></pre></div>
+<div class="callout callout-tip"><div class="callout-title"><span class="callout-tag">技巧</span><span class="callout-heading">健壮性边界</span></div><div class="callout-body"><ul><li>解析外部输入时用 <code>TryFrom</code>、<code>str::parse</code>、<code>serde</code> 校验，而不是“先信任再检查”。类型上把已校验的值包成 newtype（<code>struct Port(u16)</code>，构造函数校验 1..=65535），即 <strong>parse, don't validate</strong>。</li><li><code>#[must_use]</code> 标在纯函数或必须处理的结果上；<code>Result</code> 本身已是 <code>must_use</code>。<code>let _ = res;</code> 会显式吞掉错误，慎用。</li><li><code>main</code> 返回 <code>Result&lt;(), E&gt;</code> 也可以，但自定义 <code>ExitCode</code> 更可控；CLI 约定：正常结果写 stdout，诊断写 stderr，失败给非零退出码。</li></ul></div></div>
+</section>
+<section class="doc-section" id="std">
+<h2><span class="h2-num">04</span><span class="h2-title">集合、迭代器、字符串与数字</span><a class="anchor" href="#std" aria-label="本节链接">#</a></h2>
+<span class="version-tag">基础 · 1.86 get_disjoint_mut · 1.91 strict 运算 · 1.94 array_windows · 1.98 format_into</span>
+<h3>4.1 迭代器：惰性、所有权与收集</h3>
+<ul><li><code>iter()</code> 产生 <code>&amp;T</code>，<code>iter_mut()</code> 产生 <code>&amp;mut T</code>，<code>into_iter()</code> 消耗容器产生 <code>T</code>。<code>for x in v</code> 等价于 <code>v.into_iter()</code>；<code>for x in &amp;v</code> 是 <code>(&amp;v).into_iter()</code>。</li><li>适配器是惰性的，只有 <code>collect</code>、<code>fold</code>、<code>for_each</code>、<code>sum</code> 等消费者才驱动。<code>map</code>、<code>filter</code> 不会分配中间集合。</li><li><code>collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()</code> 在遇到第一个 <code>Err</code> 时短路——比循环里手动 <code>?</code> 更简洁。</li><li><strong>2024 Edition 的 <code>Box&lt;[T]&gt;</code></strong>：<code>into_iter()</code> 现在消耗 box 并产出 <code>T</code>；2021 中方法调用会自动借用、产出 <code>&amp;T</code>，迁移时注意（§10）。</li><li>切片/集合的实用新 API：<code>get_disjoint_mut</code>（1.86，一次拿多个不相交可变引用，见下）、<code>HashMap::extract_if</code>/<code>HashSet::extract_if</code>（1.88）、<code>BTreeMap/BTreeSet::extract_if</code>（1.91）、<code>array_windows</code>（1.94，定长窗口，元素是 <code>&amp;[T; N]</code>）、<code>Vec::push_mut</code>/<code>insert_mut</code>（1.95，返回 <code>&amp;mut T</code>）、<code>Vec::from_parts</code>/<code>into_parts</code>（1.99）。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let v = &amp;mut [1, 2, 3];
+let [a, b] = v.get_disjoint_mut([0, 2]).unwrap();
+*a = 10;
+*b = 30;
+assert_eq!(v, &amp;[10, 2, 30]);
+
+let nums: Result&lt;Vec&lt;i32&gt;, _&gt; = ["1", "2", "x"]
+    .iter()
+    .map(|s| s.parse::&lt;i32&gt;())
+    .collect();
+assert!(nums.is_err());          // 遇到 "x" 就短路返回 Err
+
+use std::collections::HashMap;
+let mut counts = HashMap::new();
+for word in "a b a".split_whitespace() {
+    *counts.entry(word).or_insert(0) += 1;
+}
+assert_eq!(counts["a"], 2);</code></pre></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// 1.94+：常量长度窗口；闭包参数模式会让长度 N 自动推断为 4
+fn has_abba(s: &amp;str) -&gt; bool {
+    s.as_bytes()
+        .array_windows()
+        .any(|[a1, b1, b2, a2]| (a1 != b1) &amp;&amp; (a1 == a2) &amp;&amp; (b1 == b2))
+}</code></pre></div>
+<h3>4.2 字符串：索引是字节，不是字符</h3>
+<ul><li><code>str</code> 是 UTF-8 字节序列；<code>len()</code> 是字节数，<code>chars().count()</code> 才是标量值个数（仍不是用户感知的“字”）。<code>s[range]</code> 在端点不是字符边界时直接 panic；用 <code>s.get(range)</code> 得到 <code>Option&lt;&amp;str&gt;</code>，或 <code>split_at_checked</code>、<code>floor_char_boundary</code>/<code>ceil_char_boundary</code>（1.91）。</li><li>字符串是字节切片，不能按 <code>s[0]</code> 取字符；遍历用 <code>chars()</code>、<code>char_indices()</code>；需要字素簇用 <code>unicode-segmentation</code> crate。</li><li>常用构造：<code>String::from_utf8(vec)</code> 校验 UTF-8；<code>String::from_utf8_lossy(&amp;bytes)</code>；1.98 起有 <code>String::from_utf16le/from_utf16be</code> 及 <code>from_utf16_lossy</code> 对应版本、<code>String::from_utf8_lossy_owned</code>（1.99）。</li><li><code>str::substr_range</code>（1.98）：<strong>反查一个已经借自父串的子串在父串中的字节区间</strong>，不是 <code>find</code>。它按地址包含关系工作，所以另起一份内容相同的 <code>String</code> 会返回 <code>None</code>，同一文本的重复出现也不会混淆。适合给解析器返回的 <code>&amp;str</code> token 还原源码位置。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let s = "你好, Rust";
+assert_eq!(s.len(), 12);                 // 字节数
+assert_eq!(s.chars().count(), 8);        // 标量值数
+assert_eq!(s.find("Rust"), Some(8));     // 字节下标
+assert_eq!(s.get(0..6), Some("你好"));   // 0..6 是合法字符边界
+assert_eq!(s.get(0..1), None);           // 1 不是字符边界
+
+let doc = String::from("alpha beta");
+let word = &amp;doc[6..10];
+let range = doc.substr_range(word).unwrap(); // 1.98+；不搜索文本，只还原来源
+assert_eq!((range.start, range.end), (6, 10));</code></pre></div>
+<ul><li>文件路径用 <code>Path</code>/<code>PathBuf</code>/<code>OsStr</code>，不要假设一定是 UTF-8；<code>to_string_lossy()</code> 只用于展示。命令行参数用 <code>env::args_os()</code> 更稳，<code>clap</code> 也支持非 UTF-8 处理。</li><li><strong>CLI 小工具注意 BrokenPipe</strong>：Rust 默认忽略 <code>SIGPIPE</code>，<code>println!</code> 在管道关闭时会 panic。对 <code>| head</code> 友好的写法是 <code>writeln!(io::stdout().lock(), ...)</code> 并显式把 <code>ErrorKind::BrokenPipe</code> 当作正常退出；或使用 <code>std::io::stdout().lock()</code> 缓冲写入。</li><li><code>write!</code>/<code>println!</code> 支持捕获变量：<code>println!("{name}: {count}")</code>；调试用 <code>{:#?}</code> 多行展开；十六进制 <code>{:#x}</code>、二进制 <code>{:#b}</code>；<code>format!</code> 会分配，热路径可复用 <code>String</code> + <code>write!</code>。</li></ul>
+<h3>4.3 数字：溢出、转换与格式化</h3>
+<ul><li>整数溢出：debug 构建与 <code>overflow-checks = true</code> 时 panic；release 默认回绕（<code>overflow-checks = false</code>）。<strong>不要依赖 release 的回绕语义表达业务</strong>，显式选择 <code>checked_*</code> / <code>wrapping_*</code> / <code>saturating_*</code> / <code>overflowing_*</code>。</li><li>1.91 起有 <code>strict_add/sub/mul/div/rem/neg/shl/shr/pow</code> 等：<strong>任何溢出都无条件 panic</strong>，不随 profile 变化，适合“这里绝不允许溢出”的确定性断言。需要类型级语义可用 <code>Wrapping&lt;T&gt;</code>、<code>Saturating&lt;T&gt;</code>。</li><li><code>as</code> 转换：整数间截断/符号扩展；浮点转整数是饱和并截断小数（NaN 变 0）；整数转浮点可能丢精度。涉及范围保证时用 <code>TryFrom</code>/<code>try_into</code>，而不是 <code>as</code>。</li><li>浮点：<code>NaN != NaN</code>，不能直接 <code>==</code>；比较用 <code>total_cmp</code>（全序）或 <code>partial_cmp</code>；哈希/排序敏感场景可用 <code>ordered-float</code>。1.98 的 <code>algebraic_add/sub/mul/div/rem</code> 允许编译器按实数代数重排（类似 <code>-ffast-math</code>，结果不确定但<strong>不会 UB</strong>），只用于数值计算可接受误差的场景，不要用于位精确、财务或可复现实验。</li><li>整数格式化：1.98 起 <code>format_into(&amp;mut NumBuffer)</code> 直接写入栈上缓冲区并返回 <code>&amp;str</code>，避免 <code>fmt</code> 动态分发，性能接近 <code>itoa</code>，普通格式化需求可不再引 <code>itoa</code>。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use core::fmt::NumBuffer;
+
+let mut buf = NumBuffer::new();
+let s = 1972u32.format_into(&amp;mut buf);   // 1.98+
+assert_eq!(s, "1972");
+
+assert_eq!(u8::MAX.checked_add(1), None);
+assert_eq!(u8::MAX.wrapping_add(1), 0);
+assert_eq!(u8::MAX.saturating_add(1), 255);
+// let _ = u8::MAX.strict_add(1);        // 1.91+：release 下也 panic</code></pre></div>
+<div class="callout callout-tip"><div class="callout-title"><span class="callout-tag">技巧</span><span class="callout-heading">排序与比较</span></div><div class="callout-body"><ul><li>排序结构体：<code>sort_by_key</code> 会为每个元素调用 key 函数；key 计算昂贵时用 <code>sort_by_cached_key</code>。自定义 <code>Ord</code> 必须与 <code>PartialEq</code> 一致，<code>Ord</code> 必须是全序。</li><li><code>sort</code> 是稳定排序，<code>sort_unstable</code> 更省内存/更快但不保证相等元素顺序。浮点排序用 <code>sort_by(|a, b| a.total_cmp(b))</code>。</li><li>哈希集合的迭代顺序不确定；要确定性输出，先 <code>sort</code> 或在诊断中保留排序。<code>HashMap</code> 默认用随机种子防哈希洪水，性能敏感时可换 <code>FxHashMap</code>，但不要用于不可信输入。</li></ul></div></div>
+</section>
+<section class="doc-section" id="concurrency">
+<h2><span class="h2-num">05</span><span class="h2-title">智能指针、内部可变性与并发</span><a class="anchor" href="#concurrency" aria-label="本节链接">#</a></h2>
+<span class="version-tag">基础 · 1.86 get_disjoint_mut · 1.92 RwLock 降级 · 1.95 Atomic update</span>
+<h3>5.1 选型表：先问“谁拥有、谁修改、跨不跨线程”</h3>
+<div class="table-wrap"><table><thead><tr><th>类型</th><th>所有权与共享</th><th>线程性</th><th>可变性检查</th><th>典型用途与代价</th></tr></thead><tbody><tr><td><code>Box&lt;T&gt;</code></td><td>唯一所有</td><td>随 <code>T</code></td><td>编译期借用</td><td>堆分配、递归类型、dyn Trait、DST；零运行时借用成本</td></tr><tr><td><code>Rc&lt;T&gt;</code></td><td>多所有者、非原子计数</td><td><code>!Send + !Sync</code></td><td>共享部分只读</td><td>单线程图/共享只读；<code>Weak</code> 破环；计数非原子</td></tr><tr><td><code>Arc&lt;T&gt;</code></td><td>多所有者、原子计数</td><td><code>Send + Sync</code>（若 <code>T: Send + Sync</code>）</td><td>共享部分只读</td><td>跨线程共享只读；原子计数比 <code>Rc</code> 贵；用 <code>Weak</code> 破环</td></tr><tr><td><code>Cell&lt;T&gt;</code></td><td><code>T</code> 需 <code>Copy</code> 多用</td><td><code>Send</code> 若 <code>T: Send</code>；<code>!Sync</code></td><td>运行时零借用，直接替换</td><td>单线程小字段缓存/计数器；<code>get</code>、<code>set</code>、<code>replace</code>、<code>take</code></td></tr><tr><td><code>RefCell&lt;T&gt;</code></td><td>单所有者</td><td><code>Send</code> 若 <code>T: Send</code>；<code>!Sync</code></td><td>运行时借用计数，冲突会 panic</td><td>单线程“借用检查放到运行时”；guard 不能重叠或跨 await</td></tr><tr><td><code>OnceLock&lt;T&gt;</code> / <code>LazyLock&lt;T&gt;</code></td><td>全局/局部惰性初始化</td><td><code>Send + Sync</code>（要求满足）</td><td>首次初始化同步</td><td>静态配置、正则、全局表；初始化失败不可重试（<code>OnceLock</code> 需 <code>get()</code> 判断）</td></tr><tr><td><code>Mutex&lt;T&gt;</code> / <code>RwLock&lt;T&gt;</code></td><td>共享可变</td><td><code>Send + Sync</code> 若 <code>T: Send</code></td><td>阻塞锁 + 中毒标记</td><td>跨线程临界区；锁 guard 是访问入口；<code>RwLock</code> 适合读多写少</td></tr><tr><td><code>Cow&lt;'a, T&gt;</code></td><td>借用或拥有</td><td>随 <code>T</code></td><td>写时 <code>to_mut</code> 克隆</td><td>函数返回“可能借用、偶尔修改”的字符串/切片，减少分配</td></tr></tbody></table></div>
+<ul><li><strong><code>Rc&lt;RefCell&lt;T&gt;&gt;</code> 是单线程共享可变的组合</strong>，不是默认选择；能用 <code>&amp;mut</code> 参数、拆分字段、消息传递、索引解决的，优先不用。</li><li><strong><code>Arc&lt;Mutex&lt;T&gt;&gt;</code> 是跨线程共享可变的底线组合</strong>。<code>Arc::make_mut</code> 需要 <code>T: Clone</code>，仅在唯一所有者时原地改，否则克隆内层（写时复制）。<code>Arc::get_mut</code> 同理返回 <code>Option&lt;&amp;mut T&gt;</code>。</li><li><strong><code>Weak</code> 不增加强引用计数</strong>：<code>Rc::downgrade</code> / <code>Arc::downgrade</code> 得到 <code>Weak</code>，<code>upgrade()</code> 返回 <code>Option&lt;Rc&lt;T&gt;&gt;</code>。父子双向引用时，子指向父用 <code>Weak</code> 防环；<code>Rc</code> 环会泄漏（不是内存安全错误）。</li><li><strong><code>OnceLock</code> 与 <code>LazyLock</code></strong>：<code>LazyLock::new(|| ...)</code> 首次 <code>Deref</code> 时初始化；1.94 起有 <code>get</code> / <code>get_mut</code> / <code>force_mut</code>（<code>force</code> 早已稳定）。多线程下静态初始化安全。</li><li><strong><code>Cell&lt;T&gt;</code> / <code>RefCell&lt;T&gt;</code> 的 panic 是运行时错误</strong>：<code>RefCell</code> 同时出现可变借用会 panic，且 guard（<code>Ref</code> / <code>RefMut</code>）存活期间借用一直有效。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::LazyLock;
+
+let shared = Rc::new(RefCell::new(vec![1, 2]));
+let clone = Rc::clone(&amp;shared);
+clone.borrow_mut().push(3);
+assert_eq!(shared.borrow().len(), 3);
+
+// 坑：条件里的 borrow_mut() 临时 guard 会活过整个 if（包括 then 分支）
+// if let Some(v) = shared.borrow_mut().pop() {
+//     shared.borrow_mut().push(v); // 运行时 panic: already borrowed
+// }
+let popped = shared.borrow_mut().pop(); // 语句末 guard 释放
+if let Some(v) = popped {
+    shared.borrow_mut().push(v);        // OK
+}
+
+static CONFIG: LazyLock&lt;Vec&lt;String&gt;&gt; = LazyLock::new(|| {
+    vec!["LOG".to_string(), "TRACE".to_string()]
+});
+assert_eq!(CONFIG.len(), 2);</code></pre></div>
+<h3>5.2 线程、锁与原子操作</h3>
+<ul><li><code>thread::spawn</code> 要求 closure 为 <code>'static + Send</code>；想借用局部变量用 <code>thread::scope</code>（1.63 稳定）或 <code>rayon</code>（数据并行）。<code>JoinHandle::join()</code> 返回 <code>Result</code>：线程 panic 会以 <code>Err</code> 传回，不会在 join 处自动展开。</li><li><strong>锁的要点</strong>：临界区尽量短；<strong>固定加锁顺序</strong>避免死锁；不要把锁 guard 传出去或长期保存；持有锁时不要做 IO/回调/可能 panic 的事。<code>std::sync::Mutex</code> 中毒后 <code>lock().unwrap()</code> 会 panic；要恢复可用 <code>lock().unwrap_or_else(|e| e.into_inner())</code>，或换 <code>parking_lot::Mutex</code>（无中毒、更小更快）。</li><li><strong>原子操作</strong>：<code>Relaxed</code> 只保证原子性，不建立跨线程顺序；<code>Acquire</code>/<code>Release</code> 配对建立 happens-before（release 的写入对 acquire 的读取可见）；<code>SeqCst</code> 提供全局顺序，拿不准顺序且性能不敏感时可用。用原子量做“先写数据再置标志”时，数据写放 release、读标志用 acquire；不要用 relaxed 做同步。<code>AtomicUsize::fetch_add</code> 等 RMW 操作常见于计数器/自旋锁。</li><li><strong>通道</strong>：<code>std::sync::mpsc</code> 足够做线程间消息；<code>sync_channel(0)</code> 是 rendezvous（发送方阻塞到接收方取走），有界通道天然背压。跨线程任务/异步用 <code>tokio::sync::{mpsc, oneshot, broadcast, watch}</code>；需要“多消费者”或取消选择用 <code>crossbeam-channel</code>。无界通道在生产者快于消费者时会无限涨内存。</li><li><strong>不要在持锁时调用未知代码/用户回调</strong>：可能反过来获取同一把锁或阻塞很久。<code>RwLock</code> 的读/写优先级依平台实现；1.92 起 <code>RwLockWriteGuard::downgrade</code> 可把写锁降为读锁。</li><li><strong><code>unsafe impl Send/Sync</code> 不是消错按钮</strong>：手工实现等于断言“这个类型的所有共享/移动方式都满足内存安全”。常见错误是内部有 <code>Rc</code>、<code>RefCell</code> 或裸指针却没有同步。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+let counter = Arc::new(Mutex::new(0));
+let mut handles = Vec::new();
+for _ in 0..4 {
+    let c = Arc::clone(&amp;counter);
+    handles.push(std::thread::spawn(move || {
+        for _ in 0..1000 {
+            let mut n = c.lock().unwrap(); // 显式短临界区
+            *n += 1;
+        }
+    }));
+}
+for h in handles { h.join().unwrap(); }
+assert_eq!(*counter.lock().unwrap(), 4000);
+
+let data = vec![1, 2, 3];
+let sum: i32 = std::thread::scope(|s| {
+    let h = s.spawn(|| data.iter().sum::&lt;i32&gt;()); // 借用局部 data，无需 Arc
+    h.join().unwrap()
+});
+assert_eq!(sum, 6);
+
+let hits = AtomicUsize::new(0);          // 仅计数、不需要同步其他数据：Relaxed 足够
+hits.fetch_add(1, Ordering::Relaxed);
+assert_eq!(hits.load(Ordering::Relaxed), 1);</code></pre></div>
+<div class="callout callout-tip"><div class="callout-title"><span class="callout-tag">技巧</span><span class="callout-heading">并发工具速查</span></div><div class="callout-body"><ul><li>线程池 / 数据并行：<code>rayon</code>（par_iter、scope）；细粒度任务：<code>rayon::join</code> 或 <code>std::thread::scope</code> 分治；不要为每个小任务 <code>thread::spawn</code>。</li><li>异步共享状态：优先消息传递（<code>tokio::sync::mpsc</code>）或由单个任务拥有状态；必须共享时，短同步临界区用 <code>std::sync::Mutex</code>（不跨 await），需要跨 await 持有时用 <code>tokio::sync::Mutex</code> 或 <code>RwLock</code>。</li><li>无锁不是自动更快：先用锁实现正确版本并测量；原子忙等的 CPU 开销与缓存行竞争常常更糟。<code>crossbeam</code> 提供 epoch 回收、并发队列等基础设施。</li><li>观测：<code>loom</code> 穷举/重放并发交错以验证自定义同步原语；<code>miri</code> 能发现部分数据竞争与 UB；但都不能替代清晰的不变量。</li></ul></div></div>
+</section>
+<section class="doc-section" id="async">
+<h2><span class="h2-num">06</span><span class="h2-title">async/await 与 Tokio</span><a class="anchor" href="#async" aria-label="本节链接">#</a></h2>
+<span class="version-tag">基础 · 1.75 async trait · 1.85 async 闭包 · 1.95 if-let guard</span>
+<h3>6.1 心智模型：Future 是惰性状态机</h3>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">pub trait Future {
+    type Output;
+    fn poll(self: Pin&lt;&amp;mut Self&gt;, cx: &amp;mut Context&lt;'_&gt;) -&gt; Poll&lt;Self::Output&gt;;
+}</code></pre></div>
+<ul><li><code>async fn</code> / <code>async {}</code> 不会执行函数体，只构造一个实现 <code>Future</code> 的值；必须被 executor <code>.await</code> 或 <code>block_on</code> 轮询才运行。<code>.await</code> 在 <code>Poll::Pending</code> 时把控制权交还 executor；唤醒由 <code>Waker</code> 负责。标准库只有 <code>Future</code> 抽象，没有内置运行时；<code>tokio</code> 是主流运行时，<code>smol</code>/<code>embassy</code> 等按场景选择。</li><li>组合子：<code>tokio::join!</code> / <code>futures::join!</code> 并发等待多个 future（同一个任务里交替推进，不是并行）；<code>try_join!</code> 遇错提前返回；<code>tokio::spawn</code> 创建独立任务，<strong>必须 <code>.await</code> JoinHandle 才能拿到结果/感知 panic</strong>（丢弃 JoinHandle 等于 detach）；<code>JoinSet</code> 管理一组任务并逐个回收。</li><li><strong><code>spawn</code> 的约束很实际</strong>：future 必须是 <code>Send + 'static</code>；借用局部变量要么在任务内 clone <code>Arc</code>/<code>move</code> 所有权，要么用 <code>JoinSet</code>/<code>scope</code> 不跨任务借用。<code>!Send</code> 的 future 可在当前线程 runtime 用 <code>spawn_local</code>（<code>LocalSet</code>）。</li><li><strong><code>Pin</code> 与 async</strong>：编译器生成的 future 可能自引用（持有跨 <code>.await</code> 引用的局部变量），所以轮询接收 <code>Pin&lt;&amp;mut Self&gt;</code>。<code>Box::pin(fut)</code> 把 future 固定到堆上；<code>tokio::task::spawn</code> 已在内部 pin 住它。递归 async fn 必须装箱：<code>fn f(...) -&gt; Pin&lt;Box&lt;dyn Future&lt;Output = T&gt; + Send + '_&gt;&gt; { Box::pin(async move { ... f(...).await }) }</code>，或改用循环/<code>async-recursion</code> crate。</li><li><strong>取消安全（cancel safety）</strong>：<code>select!</code> 等待多个分支，输掉的 future 被 <strong>drop</strong>；<code>timeout</code> 到期也会 drop 超时 future。若一个 future 在 drop 时只完成了部分副作用，复用同一流/状态的下一次调用就可能出错。<code>tokio::sync::mpsc::Receiver::recv</code>、<code>sleep</code>、<code>oneshot::Receiver</code> 等是取消安全的常见例子；<code>read_exact</code>、<code>write_all</code> 这类可能已推进部分状态的调用要查文档的 Cancel safety 小节，必要时用可恢复的状态机或独立任务。取消安全不等于“事务回滚”：已发生的副作用要自己用幂等键/状态机处理。</li><li><strong>阻塞与重 CPU 不进 executor</strong>：<code>std::fs</code>、<code>std::net</code>、CPU 密集计算会卡住 worker。用 <code>tokio::task::spawn_blocking</code>（或 rayon）并 <code>.await</code> 其结果；不要阻塞 runtime 线程。持 <code>std::sync::Mutex</code> 的临界区要短且不能跨 <code>.await</code>；<code>MutexGuard</code> 不是 <code>Send</code>，跨 await 会让 future 不是 <code>Send</code>。</li><li><strong>关闭与背压</strong>：<code>CancellationToken</code>（tokio-util）或 <code>watch</code> 通道广播关闭信号；所有任务 <code>select!</code> 监听；有界 channel 防内存膨胀；<code>tokio::signal::ctrl_c()</code> 触发优雅退出并给 drain 设超时。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::time::Duration;
+
+async fn load() -&gt; Result&lt;u32, String&gt; { Ok(42) }
+
+#[tokio::main]
+async fn main() {
+    match tokio::time::timeout(Duration::from_secs(2), load()).await {
+        Ok(Ok(v)) =&gt; println!("ok: {v}"),
+        Ok(Err(e)) =&gt; eprintln!("业务错误: {e}"),
+        Err(_elapsed) =&gt; eprintln!("超时"),   // 超时后 load() 的 future 被 drop
+    }
+}</code></pre></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// 典型 !Send：跨 await 持有 std::sync::MutexGuard
+use std::sync::Mutex;
+let data = Mutex::new(vec![1, 2, 3]);
+
+// tokio::spawn(async move {
+//     let mut v = data.lock().unwrap();  // MutexGuard 不是 Send
+//     do_io().await;                     // 跨 await 持有 -&gt; future 不是 Send
+//     v.push(4);
+// });
+
+// 修复 1：在 await 之前结束临界区
+let len = {
+    let v = data.lock().unwrap();
+    v.len()
+};
+// do_io().await;
+// 修复 2：需要跨 await 持有时，换 tokio::sync::Mutex（guard 是 Send）</code></pre></div>
+<h3>6.2 trait 中的 async 与 async 闭包（1.85+）</h3>
+<ul><li><strong>trait 中的 <code>async fn</code> / RPITIT（1.75+）</strong>： <code>trait Repo { async fn get(&amp;self, id: u64) -&gt; Option&lt;String&gt;; }</code> 可直接写，但不是 dyn 兼容，且返回 future 默认不保证 <code>Send</code>。需要 <code>dyn Repo</code> 时用 <code>async-trait</code>（每个 async 方法装箱成 <code>Pin&lt;Box&lt;dyn Future + Send + '_&gt;&gt;</code>）或把方法改成返回 <code>Pin&lt;Box&lt;dyn Future&lt;Output = T&gt; + Send + '_&gt;&gt;</code>；需要泛型上下文保证 <code>Send</code> 时，用 <code>trait_variant</code> crate 的 <code>#[trait_variant::make(Send)]</code> 或手写 <code>-&gt; impl Future&lt;Output = T&gt; + Send</code>。</li><li><strong><code>async</code> 闭包（1.85+）</strong>：<code>async || { ... }</code> 返回一个 future；与 <code>|| async { ... }</code> 不同，它可以借用闭包捕获的变量并让返回的 future 借用参数。配套三个 trait：<code>AsyncFn</code>、<code>AsyncFnMut</code>、<code>AsyncFnOnce</code>（已在 prelude）。写高阶异步函数时用 <code>F: AsyncFn(&amp;str) -&gt; usize</code> 比 <code>for&lt;'a&gt; Fn(&amp;'a str) -&gt; impl Future</code> 更自然。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// 1.85+：async 闭包可捕获并借用环境，返回的 future 可借用参数
+async fn measure&lt;F&gt;(f: F) -&gt; usize
+where
+    F: AsyncFn(&amp;str) -&gt; usize,
+{
+    f("hello").await
+}
+
+let prefix = String::from("&gt; ");
+let closure = async move |line: &amp;str| prefix.len() + line.len();
+let n = measure(closure).await;
+assert_eq!(n, 8);   // "&gt; ".len() + "hello".len()</code></pre></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// select! 的取消语义：每轮循环重新创建 future；被丢弃分支的状态不会保留
+use tokio::sync::mpsc;
+use tokio::time::{sleep, Duration};
+
+async fn wait_or_timeout(mut rx: mpsc::Receiver&lt;u32&gt;) -&gt; Option&lt;u32&gt; {
+    tokio::select! {
+        msg = rx.recv() =&gt; msg,                         // 取消安全
+        _ = sleep(Duration::from_secs(1)) =&gt; None,     // 超时分支胜出时，recv 被 drop
+    }
+}</code></pre></div>
+<div class="callout callout-warn"><div class="callout-title"><span class="callout-tag">注意</span><span class="callout-heading">async 常见故障定位</span></div><div class="callout-body"><ul><li><code>future cannot be sent between threads safely</code>：先找跨 <code>.await</code> 的 <code>Rc</code>、<code>RefCell</code> guard、<code>MutexGuard</code>、<code>&amp;T</code> 非 Sync 引用，或 <code>Temp</code> 捕获；用块作用域缩短，或换 <code>tokio::sync</code> 锁，或改用 <code>spawn_local</code>。</li><li>任务“没运行”：<code>async fn</code> 未 <code>.await</code>；<code>spawn</code> 未保存/await <code>JoinHandle</code>；运行在 <code>current_thread</code> 上却阻塞了线程。</li><li>超时/取消后状态错乱：不满足取消安全；把关键步骤放到独立任务中一次性 <code>await</code>，或使用提交-确认协议。</li><li>吞吐低：runtime worker 被阻塞调用、CPU 计算或大 <code>Mutex</code> 临界区占住；用 <code>spawn_blocking</code>、<code>rayon</code>、channel 批处理；先测量再调 worker 数。</li></ul></div></div>
+</section>
+<section class="doc-section" id="cargo">
+<h2><span class="h2-num">07</span><span class="h2-title">Cargo、模块、feature 与测试工具</span><a class="anchor" href="#cargo" aria-label="本节链接">#</a></h2>
+<span class="version-tag">工程 · 1.88 自动 GC · 1.97 构建 warning 策略 · 1.100 Cargo lint 与依赖冷却</span>
+<h3>7.1 模块系统与 crate 边界</h3>
+<ul><li><code>mod foo;</code> 会在同级目录找 <code>foo.rs</code> 或 <code>foo/mod.rs</code>；<code>crate::</code> 指当前 crate 根，<code>super::</code> 父模块，<code>self::</code> 当前模块。模块默认私有，<code>pub</code> 才对外；<code>pub(crate)</code>、<code>pub(super)</code>、<code>pub(in path)</code> 控制可见范围。</li><li>对外 API 通过 <code>pub use</code> 重导出，让用户不必依赖内部模块路径；库的 <code>lib.rs</code> 应把稳定接口集中 re-export。</li><li>二进制项目也建议有 <code>lib.rs</code>（业务逻辑可测）加薄的 <code>main.rs</code>（参数解析、调用、退出码）。<code>#[cfg(test)] mod tests</code> 是单元测试；<code>tests/</code> 是集成测试（每个文件独立 crate，只能测公开 API）；<code>examples/</code> 用 <code>cargo run --example name</code>。</li><li><strong>edition 是按 crate 独立选择的</strong>：工作区里可以有 2021 与 2024 成员；依赖的 edition 与你无关。升级工具链不会自动改变 edition。</li></ul>
+<h3>7.2 一份可以直接抄的 Cargo 配置基线</h3>
+<div class="codeblock"><div class="code-head"><span class="code-lang">TOML</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-toml">[package]
+name = "tool"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"          # 声明 MSRV；edition 2024 最低需要 1.85
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"   # 2024 默认 warn；新项目建议直接 deny
+
+[profile.release]
+lto = "thin"                   # 跨 crate 优化；"fat" 更慢但可能更快
+codegen-units = 1              # 以编译时间换优化
+strip = true                   # 去掉符号；需要回读符号则删掉
+panic = "abort"                # 可减小体积、避免 unwind；库 crate 不要设置，由最终二进制决定</code></pre></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">TOML</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-toml"># 工作区根 Cargo.toml
+[workspace]
+members = ["crates/*"]
+resolver = "3"                 # edition 2024 默认 resolver 3；根上显式写出更清晰
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.85"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"   # 1.100+：Cargo 自带的未使用依赖检查
+
+# 成员 crate：用 workspace 继承
+# [package]
+# name = "cli"
+# version = "0.1.0"
+# edition.workspace = true
+# rust-version.workspace = true
+# [dependencies]
+# serde.workspace = true
+# [lints]
+# workspace = true</code></pre></div>
+<ul><li><strong><code>[lints]</code> 不会从 <code>[workspace.lints]</code> 自动继承</strong>，成员必须写 <code>[lints] workspace = true</code>；Cargo 1.100 自带的 <code>unused_dependencies</code> 只检查选中的包/构建目标：普通 <code>cargo check</code> 会检查 <code>[dependencies]</code> 和 <code>[build-dependencies]</code>，完全不检查 <code>[dev-dependencies]</code>；<code>cargo check --bin foo</code> 可能因其他 bin 存在而不报 unused <code>[dependencies]</code>，CI 用 <code>cargo check --workspace --lib --bins</code> 或全目标检查。</li><li><strong>feature 是加性的</strong>，且在解析与构建中会被合并/统一（同一个依赖被多个路径启用不同 feature，则取并集）。因此： - 不要设计“打开 feature A 就关闭能力 B”的互斥 feature；应当用新增 feature 表达增加能力。 - <code>default-features = false</code> 只影响“当前这一次依赖声明”的默认 feature，依赖方也不应依赖某些 feature 一定关闭；如果某功能可选，把代码用 <code>#[cfg(feature = "...")]</code> 隔离并在 CI 测 feature 组合。 - 用 <code>dep:</code> 语法可让可选依赖不自动暴露同名 feature；用 <code>cargo tree -e features -i some-crate</code> 看某个 feature 被谁启用，用 <code>cargo tree -d</code> 看重复版本。</li><li><strong>MSRV</strong>：<code>rust-version</code> 参与依赖解析（MSRV-aware resolver，Cargo 1.84 起默认，在 edition 2024 的 resolver 3 中进一步默认化）。引入新语法（例如 TOML 1.1 的多行 inline table 需要 Cargo 1.94+ 的解析器）会抬高 MSRV；发布库时用 <code>cargo msrv</code>/CI 最低版本任务验证，不要只在本机最新版测试。</li><li><strong>安全与供应链</strong>：<code>cargo deny check</code>（许可证、公告、重复版本）、<code>cargo audit</code>（RustSec 公告）、<code>cargo udeps</code>（需 nightly）或 1.100+ 内置 unused deps；<code>.cargo/config.toml</code> 可设依赖冷却期：</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">TOML</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-toml"># .cargo/config.toml（Cargo 1.100+）
+[registry]
+global-min-publish-age = "3 days"   # 新版本发布后 3 天内不作为新解析候选</code></pre></div>
+<ul><li><strong>1.100 的 Cargo 变化</strong>：<code>min-publish-age</code> 只影响解析；<code>cargo install</code> 忽略它，且 1.100 起 <code>cargo install</code> 默认使用 <code>.crate</code> 包内已有 <code>Cargo.lock</code>（<code>--locked</code> 变为无操作）；中间构建目录改用按构建步骤组织的新布局，不要依赖 <code>target/</code> 内部布局，使用 <code>cargo metadata</code>/JSON 消息定位产物；1.96 修复了针对第三方 registry 的两个 Cargo 公告（crates.io 用户不受影响），但如果你自建 registry 应关注 tarball 解压符号链接与认证 URL 问题。</li><li><strong>1.97 的 warning 策略</strong>：<code>[build] warnings = "deny"</code> 或环境变量 <code>CARGO_BUILD_WARNINGS=deny</code> 控制 rustc lint warning 是否让构建失败，不失效缓存；它不等价于 <code>RUSTFLAGS=-Dwarnings</code>（后者也影响依赖并改变缓存 key）。链接器输出在 1.97 后默认作为 <code>linker_messages</code> lint 显示，干扰时在 <code>[lints.rust]</code> 设 <code>linker_messages = "allow"</code>。</li><li><strong><code>build.rs</code></strong>：输出 <code>cargo::rerun-if-changed=...</code>、<code>cargo::rustc-link-lib=...</code>、<code>cargo::rustc-cfg=...</code>；读取 <code>OUT_DIR</code>、<code>CARGO_CFG_TARGET_OS</code>、<code>CARGO_PKG_VERSION</code>。只在需要原生链接/代码生成时使用；能纯 Rust 完成就不加 build script 和 proc-macro。</li></ul>
+<h3>7.3 命令与工具速查</h3>
+<div class="table-wrap"><table><thead><tr><th>目的</th><th>命令 / 工具</th></tr></thead><tbody><tr><td>快速类型检查</td><td><code>cargo check --all-targets</code></td></tr><tr><td>运行 / 发布构建</td><td><code>cargo run --release</code>、<code>cargo build --release</code></td></tr><tr><td>测试</td><td><code>cargo test</code>；只跑某测试 <code>cargo test name -- --nocapture</code>；doc test <code>cargo test --doc</code></td></tr><tr><td>格式与 lint</td><td><code>cargo fmt --all --check</code>；<code>cargo clippy --all-targets --all-features -- -D warnings</code></td></tr><tr><td>文档</td><td><code>cargo doc --open</code>；文档示例即 doctest，库的公开 API 应有示例</td></tr><tr><td>依赖分析</td><td><code>cargo tree -e features -i dep</code>、<code>cargo tree -d</code>、<code>cargo machete</code>/cargo udeps</td></tr><tr><td>依赖升级与锁定</td><td><code>cargo update -p dep</code>、<code>cargo update --precise</code>、CI 用 <code>cargo build --locked</code>；应用提交 <code>Cargo.lock</code></td></tr><tr><td>基准与剖析</td><td><code>criterion</code> 微基准；<code>cargo flamegraph</code>/perf；<code>dhat</code> 或 heaptrack 看分配</td></tr><tr><td>未定义行为检查</td><td><code>cargo +nightly miri test</code>（cargo miri）；<code>loom</code> 测并发原语；<code>cargo fuzz</code>/<code>proptest</code> 测边界</td></tr><tr><td>其他</td><td><code>cargo expand</code> 看宏展开；<code>cargo nextest run</code> 更快隔离测试；<code>cargo semver-checks</code> 检公开 API 兼容性；<code>rust-analyzer</code> 常驻</td></tr><tr><td>工具链固定</td><td><code>rust-toolchain.toml</code> 写 <code>channel = "1.85.0"</code>（或 stable），<code>rustup show</code> 检查当前 override</td></tr></tbody></table></div>
+<div class="callout callout-warn"><div class="callout-title"><span class="callout-tag">注意</span><span class="callout-heading">依赖与 feature 的坑</span></div><div class="callout-body"><ul><li><strong><code>cargo test</code> 会为 test target 启用 dev-dependencies</strong>，而 <code>cargo check</code> 不会；所以有些编译错误只在测试时出现。</li><li>库的 <code>Cargo.toml</code> 不要写死 <code>panic = "abort"</code> 或 <code>opt-level</code> 假设；profile 由最终二进制决定。<strong>不要</strong>把 <code>Cargo.lock</code> 用于库的发布包（默认被排除）；应用和二进制应提交锁文件并用 <code>--locked</code>。</li><li><code>#[cfg(test)]</code> 的代码不会在普通依赖编译中启用；测试里 <code>unwrap()</code> 可以接受，生产路径要处理错误。</li><li>新增依赖前先问：<code>std</code> 或现有依赖能否完成？新依赖审查 license、MSRV、维护状态、默认 feature、传递依赖与 <code>unsafe</code>/build script 面积，并锁定版本或启用 <code>min-publish-age</code>。</li></ul></div></div>
+</section>
+<section class="doc-section" id="unsafe">
+<h2><span class="h2-num">08</span><span class="h2-title">Unsafe 与 Nomicon 核心</span><a class="anchor" href="#unsafe" aria-label="本节链接">#</a></h2>
+<span class="version-tag">进阶 · 2024 新规 · 1.88 naked · 1.95 MaybeUninit 转换 · 1.99 裸指针布局/变参 · 1.100 Allocator/conjure_zst</span>
+<h3>8.1 unsafe 的边界与五类操作</h3>
+<p><code>unsafe</code> 块不“关掉编译器检查”，它只允许五类操作：</p>
+<ol><li>解引用裸指针 <code>*const T</code> / <code>*mut T</code>；</li><li>调用 <code>unsafe fn</code> / <code>unsafe</code> 方法（包括 <code>extern</code> 块中的外部函数）；</li><li>访问或修改 <code>static mut</code>（2024 禁止直接对它取引用，见下）；</li><li>实现 <code>unsafe trait</code>（<code>Send</code>/<code>Sync</code>、<code>GlobalAlloc</code>、<code>Allocator</code> 等）；</li><li>访问 <code>union</code> 字段。</li></ol>
+<p><strong>安全函数不能通过 <code>unsafe</code> 块把 UB 暴露给安全调用者</strong>（unsound）。一个 <code>unsafe fn</code> 必须写明调用者要满足的前置条件（<code># Safety</code> 文档 + SAFETY 注释）；一个 <code>pub unsafe fn</code> 自身也要检查其余前置条件，不能把责任全部推给调用者。<strong>不要用 <code>unsafe</code> 做性能优化，除非有 profile 证据</strong>。</p>
+<ul><li><strong><code>unsafe_op_in_unsafe_fn</code></strong>：2024 Edition 默认 warn。即便在 <code>unsafe fn</code> 内，也要把每个危险操作放进 <code>unsafe { ... }</code> 并在 <code>SAFETY:</code> 注释中说明依赖哪个不变量。这是为了让 unsafe 块保持小、可审查。新项目建议 <code>[lints.rust] unsafe_op_in_unsafe_fn = "deny"</code>。</li><li><strong>2024 的 <code>unsafe extern</code> 与 unsafe 属性</strong>：<code>extern "C" { ... }</code> 现在必须写成 <code>unsafe extern "C" { ... }</code>；<code>#[no_mangle]</code>、<code>#[export_name = "..."]</code>、<code>#[link_section = "..."]</code> 必须写成 <code>#[unsafe(no_mangle)]</code> 等。<code>#[unsafe(naked)]</code>（1.88 稳定）也是 unsafe 属性，用于手写完整汇编函数体，函数体只能包含一个 <code>naked_asm!</code>。</li><li><strong><code>static mut</code> 直接引用在 2024 默认拒绝</strong>：不要再用 <code>&amp;mut STATIC</code> 或 <code>&amp;STATIC</code>。推荐原子类型（<code>AtomicUsize</code>、<code>AtomicPtr</code>）或 <code>Mutex</code>/<code>OnceLock</code>/<code>UnsafeCell</code> 包装；确实需要裸指针时用 <code>&amp;raw const STATIC</code> / <code>&amp;raw mut STATIC</code> 获取裸指针，再在 <code>unsafe</code> 中读写（并自行证明无数据竞争）。Rust 1.99 起文档明确建议不要做 <code>Box::leak</code> 后再重建 <code>Box</code> 释放的“往返泄漏”；需要手动所有权时用 <code>Box::into_raw</code> / <code>into_non_null</code> 与对应 <code>from_raw</code> / <code>from_non_null</code>。</li></ul>
+<h3>8.2 有效值、别名、初始化与 provenance</h3>
+<p>Unsafe 代码的 soundness 检查清单（先于性能）：</p>
+<ul><li><strong>有效值（validity）</strong>：<code>bool</code> 只能是 0/1；<code>char</code> 必须是合法 Unicode 标量；枚举判别式必须合法；引用/<code>Box</code>/函数指针不能空；<code>str</code>/<code>String</code> 必须合法 UTF-8；整数不能是未初始化内存。未初始化的整数、<code>bool</code>、引用读取即 UB；<code>mem::zeroed::&lt;T&gt;()</code> 只对“全零位模式合法”的类型安全，绝不要用于引用、<code>NonZero</code>、枚举或含填充的结构。</li><li><strong>对齐与解引用</strong>：裸指针解引用要求非空、对齐、指向有效值，且遵守该类型的别名规则。<code>#[repr(packed)]</code> 字段可能未对齐：不要对它取 <code>&amp;</code>/<code>&amp;mut</code>，用 <code>ptr::read_unaligned</code>、<code>ptr::copy_nonoverlapping</code> 或逐字段复制；需要对齐时换 <code>repr(C)</code> + <code>align</code>。</li><li><strong>初始化与 <code>MaybeUninit&lt;T&gt;</code></strong>：<code>assume_init()</code> 前必须确认所有字节/字段都已初始化；<code>assume_init_ref/mut</code> 只读已初始化部分；<code>assume_init_read</code> 会把值移出（原位置逻辑上变为未初始化）；<code>assume_init_drop</code> 手动析构。<code>MaybeUninit&lt;T&gt;</code> 不需要 <code>T: Default</code>，也不会自动 drop。1.93 起切片 <code>MaybeUninit</code> 有 <code>assume_init_ref</code>/<code>assume_init_drop</code> 等；1.95 起 <code>MaybeUninit&lt;[T; N]&gt;</code> 与 <code>[MaybeUninit&lt;T&gt;; N]</code> 可互相转换。数组用 <code>[const { MaybeUninit::uninit() }; N]</code> 初始化，避免要求 <code>Copy</code>。</li><li><strong>别名与 <code>UnsafeCell</code></strong>：<code>&amp;T</code> 存在期间，它指向的内存不可被修改（除非通过 <code>UnsafeCell</code>），且引用必须始终有效、对齐、指向已初始化值。<code>&amp;mut T</code> 必须唯一。Stacked Borrows / Tree Borrows 是编译器团队使用与讨论的别名模型（未完全定稿）；实践上：<strong>不要同时持有同一对象的 <code>&amp;mut</code> 与裸指针/其他引用</strong>；从裸指针重建引用时，确保它与现有引用不重叠；尽量用 <code>&amp;raw mut</code> 而不是 <code>&amp;mut</code> 去获得裸指针。</li><li><strong>Provenance（来源）</strong>：指针不只是整数，还携带“能访问哪块分配”的来源。把指针转成 <code>usize</code> 再转回指针可能丢失来源信息；涉及 FFI 或指针运算时用 <code>ptr::map_addr</code> / <code>addr()</code> / <code>with_addr()</code>，或严格 provenance API（<code>expose_provenance</code>、<code>with_exposed_provenance</code>、<code>without_provenance</code>、<code>NonNull::from_ref</code> 等）。1.99 稳定了 <code>Layout::for_value_raw</code>、<code>size_of_val_raw</code>、<code>align_of_val_raw</code>，可对裸指针查询动态大小/布局；但调用者仍需保证指针指向有效值。</li><li><strong>panic 安全与泄漏安全</strong>：<code>Vec::set_len</code> 只能在元素全部初始化后调用；如果先 <code>set_len</code> 再写入而中途 panic，<code>Vec</code> 会 drop 未初始化元素。用 guard 回滚长度，或先写 <code>MaybeUninit</code> 全部成功再统一 <code>set_len</code>。<code>mem::forget</code> 是安全函数——<strong>unsafe 代码不能假设析构器一定会运行</strong>，否则可能 double free/use-after-free（“泄漏恐慌”）；<code>ManuallyDrop</code>、<code>mem::forget</code>、<code>Box::leak</code> 都会永久跳过 drop。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::mem::MaybeUninit;
+
+let mut slot = MaybeUninit::&lt;String&gt;::uninit();
+slot.write(String::from("ready"));
+// SAFETY: 上一行已写入一个 String；slot 之后不再被单独使用，所有权移出给 s。
+let s = unsafe { slot.assume_init() };
+assert_eq!(s, "ready");
+
+let mut nums = [const { MaybeUninit::&lt;u32&gt;::uninit() }; 3];
+for (i, slot) in nums.iter_mut().enumerate() {
+    slot.write(i as u32 * 10);
+}
+// SAFETY: 三个槽位均已写入 u32，且都已初始化。
+let nums = unsafe { nums.map(|x| x.assume_init()) };
+assert_eq!(nums, [0, 10, 20]);</code></pre></div>
+<h3>8.3 Pin、自引用与 Drop</h3>
+<ul><li><code>Pin&lt;P&gt;</code> 保证“被指向的值在固定地址上直到 drop 前不被移动”；<code>Pin&lt;&amp;mut T&gt;</code>、<code>Pin&lt;Box&lt;T&gt;&gt;</code> 是常见形态。<code>pin!</code> 宏（1.68+）把值固定到栈上；<code>Box::pin(v)</code> 固定到堆上。</li><li><strong><code>T: Unpin</code></strong> 是自动 trait，绝大多数类型（<code>i32</code>、<code>String</code>、<code>Vec</code> 等）都是 <code>Unpin</code>，此时 <code>Pin&lt;&amp;mut T&gt;</code> 几乎无约束，可安全 <code>get_mut()</code>。<code>async</code> 块/future、含 <code>PhantomPinned</code> 的类型是 <code>!Unpin</code>；一旦固定，就不能再移动。</li><li>自己写自引用结构需要在 <code>Drop</code> 中维持 pin 不变量：如果结构体实现了 <code>Drop</code>，移动一个已固定的值仍可能让字段引用失效；<code>Drop</code> 中也不能把被 pin 的字段移出。不要自己写 <code>unsafe</code> 的 pin projection 除非你熟悉 “structural pinning” 规则；用 <code>pin-project</code>/<code>pin-project-lite</code> 宏生成。</li><li><strong><code>Pin</code> 不是“让值永远不 drop”</strong>：drop 时仍会调用 <code>Drop::drop</code>（然后用 <code>drop_in_place</code> 释放）；pin 的保证只到“开始 drop / 释放内存”前。<code>Pin&lt;Box&lt;T&gt;&gt;</code> 的 <code>T</code> 仍可被 drop；<code>Box::leak</code> 得到 <code>&amp;'static mut T</code> 后值永不 drop，这是另一回事。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::future::Future;
+use std::pin::Pin;
+
+// 递归 async fn 的典型签名：返回装箱并 pin 的 Future
+fn countdown(n: u32) -&gt; Pin&lt;Box&lt;dyn Future&lt;Output = u32&gt; + Send + 'static&gt;&gt; {
+    Box::pin(async move {
+        if n == 0 { 0 } else { countdown(n - 1).await + 1 }
+    })
+}</code></pre></div>
+<h3>8.4 Send、Sync、PhantomData 与型变</h3>
+<div class="table-wrap"><table><thead><tr><th>类型（或包装）</th><th><code>Send</code></th><th><code>Sync</code></th><th>说明</th></tr></thead><tbody><tr><td><code>Rc&lt;T&gt;</code></td><td>否</td><td>否</td><td>非原子引用计数</td></tr><tr><td><code>Arc&lt;T&gt;</code></td><td>若 <code>T: Send + Sync</code></td><td>若 <code>T: Send + Sync</code></td><td>共享只读；<code>Arc&lt;Mutex&lt;T&gt;&gt;</code> 才可跨线程改</td></tr><tr><td><code>Cell&lt;T&gt;</code> / <code>RefCell&lt;T&gt;</code></td><td>若 <code>T: Send</code></td><td>否</td><td>内部可变性不提供同步</td></tr><tr><td><code>Mutex&lt;T&gt;</code></td><td>若 <code>T: Send</code></td><td>若 <code>T: Send</code></td><td>独占访问使 <code>&amp;Mutex&lt;T&gt;</code> 可共享；<code>MutexGuard</code> 通常 <code>!Send</code></td></tr><tr><td><code>RwLock&lt;T&gt;</code></td><td>若 <code>T: Send</code></td><td>若 <code>T: Send + Sync</code></td><td>读锁并发；guard 与锁的生命周期绑定</td></tr><tr><td><code>Atomic*</code></td><td>是</td><td>是</td><td>原子类型本身提供同步</td></tr><tr><td><code>UnsafeCell&lt;T&gt;</code></td><td>若 <code>T: Send</code></td><td>否</td><td>禁用 <code>&amp;</code> 不可变保证的底层原语</td></tr><tr><td><code>PhantomData&lt;*const ()&gt;</code></td><td>否</td><td>否</td><td>手动关闭 auto trait 的常用标记</td></tr></tbody></table></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::marker::PhantomData;
+
+// 让类型 !Send + !Sync：声明它不是线程安全的
+struct NotThreadSafe {
+    _marker: PhantomData&lt;*const ()&gt;,
+}</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>构造</th><th>对 <code>T</code> 的型变</th><th>对 <code>'a</code> 的型变</th><th>直觉</th></tr></thead><tbody><tr><td><code>Vec&lt;T&gt;</code>、<code>Option&lt;T&gt;</code>、<code>Box&lt;T&gt;</code>、<code>&amp;'a T</code>、<code>*const T</code></td><td>协变</td><td>协变</td><td>生命周期/类型可“缩短”替换</td></tr><tr><td><code>&amp;'a mut T</code></td><td>不变</td><td>协变</td><td>可持有 T 并可写，不能换 T 的子类型；生命周期可缩短</td></tr><tr><td><code>Cell&lt;T&gt;</code>、<code>RefCell&lt;T&gt;</code>、<code>Mutex&lt;T&gt;</code>、<code>UnsafeCell&lt;T&gt;</code>、<code>*mut T</code></td><td>不变</td><td>—</td><td>可通过内部可变性写入，不能当只读协变用</td></tr><tr><td><code>fn(&amp;'a T)</code></td><td>逆变</td><td>逆变</td><td>函数参数位置方向相反；返回类型位置才是协变</td></tr><tr><td><code>PhantomData&lt;T&gt;</code></td><td>协变</td><td>—</td><td>逻辑上拥有 T</td></tr><tr><td><code>PhantomData&lt;&amp;'a T&gt;</code></td><td>协变</td><td>协变</td><td>逻辑上借用 <code>&amp;'a T</code></td></tr><tr><td><code>PhantomData&lt;fn(T) -&gt; T&gt;</code></td><td>不变</td><td>—</td><td>不影响 Send/Sync 与 dropck，仅表达型变</td></tr></tbody></table></div>
+<ul><li><strong>协变</strong>意味着“需要短引用的地方可以给长引用”（如 <code>&amp;'static str</code> 可传给 <code>&amp;'a str</code>）；<strong>不变</strong>意味着不能替换（<code>&amp;mut T</code>、<code>Cell&lt;T&gt;</code>）；<strong>逆变</strong>只出现在函数参数等位置。</li><li><code>PhantomData</code> 同时决定三件事：<strong>型变</strong>、<strong>dropck</strong>（是否按拥有 <code>T</code> 检查析构时的生命周期）、<strong>auto traits</strong>（<code>Send</code>/<code>Sync</code>/<code>Unpin</code> 是否随 <code>T</code>）。<code>PhantomData&lt;T&gt;</code> 表示逻辑上拥有 <code>T</code>，是泛型结构体默认首选；若类型只是借用 <code>&amp;'a T</code>，写 <code>PhantomData&lt;&amp;'a T&gt;</code>。</li><li><strong>dropck 直觉</strong>：实现 <code>Drop</code> 的类型在 drop 时仍可能访问其引用，所以被引用数据至少要活到该值的 drop；<code>#[may_dangle]</code>（不稳定）允许放宽，普通库作者不要手写。<code>ManuallyDrop&lt;T&gt;</code> 不运行 <code>T</code> 的析构。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// 典型的自定义智能指针骨架（需要 unsafe 时把边界收在一个小模块内）
+struct MyBox&lt;T: ?Sized&gt;(*mut T);
+
+impl&lt;T: ?Sized&gt; Drop for MyBox&lt;T&gt; {
+    fn drop(&amp;mut self) {
+        // SAFETY: 指针来自 Box::into_raw，且 MyBox 独占它；只 drop 一次。
+        unsafe { drop(Box::from_raw(self.0)); }
+    }
+}</code></pre></div>
+<div class="callout callout-danger"><div class="callout-title"><span class="callout-tag">危险</span><span class="callout-heading">常见 UB 清单（省流版）</span></div><div class="callout-body"><ul><li>解引用空/悬垂/未对齐/越界裸指针；从裸指针创建引用时不满足别名或有效值要求。</li><li>读取未初始化内存（包括未初始化的整数、padding 被当成值读取）；<code>assume_init</code> 提前调用。</li><li>数据竞争（两个线程并发访问同一内存且至少一个写）；对 <code>static mut</code> 无同步读写。</li><li>违反 <code>&amp;T</code>（不可变）与 <code>&amp;mut T</code>（独占）的别名承诺；把 <code>&amp;mut</code> 借出的数据交给别的指针使用。</li><li>释放内存后继续使用；错误配对 allocator/layout 释放；<code>Vec::set_len</code> 超过初始化元素数；<code>ptr::read</code> 造成双重所有权。</li><li>让 panic 越过 <code>extern "C"</code>；用 <code>transmute</code> 生成无效值或错误大小的类型；对 <code>#[repr(packed)]</code> 字段取引用。</li><li>多线程环境下调用 <code>set_var</code>/<code>remove_var</code>（2024 起为 unsafe，文档明确多线程中应完全避免）。</li><li>用 <code>conjure_zst</code> 凭空伪造了带安全不变量的 ZST token（如锁令牌、sealed 标记）；它和 <code>transmute</code> 一样是 unsafe 承诺，不是捷径。</li></ul></div></div>
+</section>
+<section class="doc-section" id="ffi">
+<h2><span class="h2-num">09</span><span class="h2-title">FFI、布局与分配器</span><a class="anchor" href="#ffi" aria-label="本节链接">#</a></h2>
+<span class="version-tag">进阶 · 1.86 安全 target_feature · 1.89 i128 FFI · 1.99 C 变参 · 1.100 Allocator</span>
+<h3>9.1 FFI 检查清单</h3>
+<ol><li><strong>布局明确</strong>：跨语言结构体/枚举用 <code>#[repr(C)]</code>（或 <code>#[repr(transparent)]</code> 包装单个字段）；Rust 默认 <code>repr(Rust)</code> 会重排字段、压缩枚举，不能给 C 用。空枚举/非空枚举跨 FFI 语义不同，尽量用整数常量或 <code>repr(C)</code> 的显式枚举。<code>#[repr(packed)]</code> 传给 C 可能产生未对齐字段，慎用。</li><li><strong>类型匹配</strong>：C 的 <code>int</code> 用 <code>c_int</code>，<code>size_t</code> 用 <code>usize</code>，<code>uint32_t</code> 用 <code>u32</code>；<code>char</code> 不等于 <code>c_char</code>（有符号性因平台而异）；字符串用 <code>CStr</code>/<code>CString</code>，Rust 的 <code>&amp;str</code> 没有 NUL 终止符、可能含 NUL；长度单独显式传；<code>bool</code>/枚举作为 C 参数时优先用整数并检查取值，避免 ABI 与非法值问题。</li><li><strong>所有权写清楚</strong>：谁分配、谁释放、用什么 allocator 释放；不要把 Rust 的 <code>String</code>/<code>Box</code> 的指针交给 C 用 <code>free</code> 释放。回调里传回的指针，Rust 侧只借用还是接管必须写进契约。<code>Option&lt;NonNull&lt;T&gt;&gt;</code>（<code>FfiOption</code>）和 <code>Option&lt;extern "C" fn&gt;</code> 可表示可空指针/回调。</li><li><strong>panic 不能穿过 FFI</strong>：Rust 1.81 起 panic 越过 <code>extern "C"</code> 会直接 abort（不再是 UB，但进程退出）；需要返回错误码时，在 <code>extern "C" fn</code> 内 <code>catch_unwind</code>，用 <code>AssertUnwindSafe</code> 包住并转为错误码；<code>extern "Rust"</code> 以外的 <code>extern "C-unwind"</code> 才允许 unwind 跨越（两边都要支持）。</li><li><strong>unsafe extern 与 SAFETY</strong>：2024 的 <code>extern</code> 块必须 <code>unsafe extern "C"</code>；每处调用都写清安全前提（指针非空？长度正确？生命周期覆盖调用？）。<code>bindgen</code> 生成的绑定是起点，不是安全证明。</li></ol>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::ffi::c_char;
+
+// 2024 Edition：extern 块必须写 unsafe extern
+unsafe extern "C" {
+    fn strlen(s: *const c_char) -&gt; usize;
+}
+
+fn main() {
+    let s = c"hello";              // 1.77+ C 字符串字面量，类型 &amp;CStr
+    // SAFETY: s 指向以 NUL 结尾的有效只读 C 字符串，strlen 不会修改它。
+    let n = unsafe { strlen(s.as_ptr()) };
+    assert_eq!(n, 5);
+}</code></pre></div>
+<h3>9.2 新版本对底层代码的影响</h3>
+<ul><li><strong><code>i128</code> / <code>u128</code> 进入 <code>extern "C"</code> 函数</strong>（1.89）：不再触发 <code>improper_ctypes_definitions</code>，在提供 <code>__int128</code> 的平台与 C 的 <code>__int128</code> ABI 兼容；但并非所有平台都有，且不保证等同于 <code>_BitInt(128)</code>（文档明确说明），跨平台 FFI 仍要查目标 ABI。</li><li><strong>C 变参函数定义（1.99+）</strong>：以前 Rust 只能调用 C 的 <code>printf</code> 类变参函数，1.99 起可以在 Rust 里定义 <code>unsafe extern "C" fn f(mut args: ...)</code>，<code>...</code> 的类型是 <code>core::ffi::VaList</code>，通过 <code>args.next_arg::&lt;T&gt;()</code> 读取，类型受 <code>VaArgSafe</code> 约束。调用方必须保证参数个数和类型；用错类型是 UB。1.93 起 <code>naked</code> 变参函数可用内联汇编定义。</li><li><strong><code>#[target_feature]</code> 可用于安全函数（1.86+）</strong>：函数可标 <code>#[target_feature(enable = "avx2")]</code> 且保持安全，但只能在同样启用了该特性的函数中安全调用；从普通代码调用需 <code>unsafe</code> 并先做运行时检测（<code>is_x86_feature_detected!</code>）。安全函数带 <code>target_feature</code> 后不能被当作普通函数指针/传给不受该特性约束的泛型，避免误用。</li><li><strong><code>naked</code> 函数（1.88+）</strong>：<code>#[unsafe(naked)]</code> 函数体只有一个 <code>naked_asm!</code>，不生成序言/尾声，适合中断入口、系统调用包装、特定汇编 stub；与普通 <code>asm!</code> 不同，你必须自行保证 ABI 与栈/寄存器约定。</li><li><strong>裸指针动态布局（1.99+）</strong>：<code>Layout::for_value_raw</code>、<code>mem::size_of_val_raw</code>、<code>align_of_val_raw</code> 可用于裸指针指向的 DST（如 <code>[T]</code>、<code>dyn Trait</code>）；仍需自行保证指针满足布局查询的前提，且结果只对有效对象有意义。</li><li><strong><code>conjure_zst</code>（1.100+）</strong>：<code>std::mem::conjure_zst::&lt;T&gt;()</code> 是“凭空构造零大小类型值”的明确 unsafe API；许多安全抽象用不可构造的 ZST 作为令牌（如持有 GIL、证明锁已被持有），对这类类型凭空 conjure 会直接破坏安全性。只应在确实知道任何值都满足不变量的 ZST 上使用，替代 <code>transmute(())</code> 或 <code>MaybeUninit::uninit().assume_init()</code> 的旧黑魔法。</li></ul>
+<h3>9.3 分配器：<code>GlobalAlloc</code> 与 <code>Allocator</code>（1.100+）</h3>
+<ul><li><strong>旧机制</strong>：<code>#[global_allocator] static A: MyAlloc = ...;</code> 实现 <code>unsafe trait GlobalAlloc</code>，全局替换所有标准库集合的分配器；用于 jemalloc/mimalloc 等系统级分配器，粒度是“整个程序”。</li><li><strong>新机制</strong>：1.100 稳定 <code>std::alloc::Allocator</code> trait 的核心部分，允许 <code>Vec&lt;T, A&gt;</code>、<code>Box&lt;T, A&gt;</code> 携带自己的分配器。内建实现有 <code>Global</code>、<code>System</code>，以及 <code>&amp;A</code>、<code>&amp;mut A</code>、<code>Box&lt;T, A&gt;</code>、<code>Arc&lt;T, A&gt;</code>、<code>Rc&lt;T, A&gt;</code>（当内部是分配器时）等。<code>Allocator</code> 必须支持零大小分配，并明确处理 <code>allocate</code> / <code>deallocate</code> / <code>grow</code> / <code>shrink</code> / <code>allocate_zeroed</code> 的布局与失效规则；它是 <code>unsafe trait</code>，写自定义实现前先读完整的安全契约并用 Miri 检查。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::alloc::{Global, System};
+
+// 1.100+：集合可以单独指定分配器类型；默认参数仍是 Global
+let v: Vec&lt;u8, Global&gt; = Vec::new_in(Global);
+let b: Box&lt;u32, System&gt; = Box::new_in(7, System);
+assert_eq!(v.len(), 0);
+assert_eq!(*b, 7);</code></pre></div>
+<ul><li><strong>实际意义</strong>：arena/bump 分配、固定容量池、嵌入式和延迟敏感系统可以把一组对象放进独立分配器，而不是替换全局分配器；容器在 <code>into_parts()</code> 时会返回分配器（1.99 的 <code>Vec::into_parts</code>/<code>from_parts</code>），以便连同分配器一起转移所有权。目前支持自定义分配器的容器主要是 <code>Vec</code> 与 <code>Box</code>，后续会扩展。</li><li><strong>兼容性提醒</strong>：<code>Box</code> 的某些 impl 泛化到任意分配器后，1.100 中极少数类型推断可能需要显式标注；旧代码若出现新的推断错误，先看是否涉及 <code>Box&lt;T, A&gt;</code> 默认参数推断。</li><li><strong><code>DropGuard</code>（1.100+，safe）</strong>：不想为一个清理动作专门写 <code>Drop</code> 类型时，用 <code>mem::DropGuard::new(value, |value| { ... })</code> 包装值；drop 时执行闭包并消耗值，期间可 <code>Deref</code>/<code>DerefMut</code> 访问内部值；<code>DropGuard::dismiss(guard)</code> 取消清理并拿回值。它适合“失败回滚/退出时打印/临时覆盖”这类短生命周期逻辑：</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::mem::DropGuard;
+
+let mut nums = vec![1, 2, 3, 4];
+let len = nums.len();
+{
+    let mut guard = DropGuard::new(&amp;mut nums, move |v| v.truncate(len));
+    guard.push(5);          // 通过 DerefMut 访问内部 &amp;mut Vec
+    // 如果这里出错或提前离开块，guard 会在 drop 时把 nums 截断回 len
+}                           // 正常结束也会执行闭包：nums 恢复为 [1, 2, 3, 4]
+
+let guard = DropGuard::new(nums, |v| println!("dropped with {} items", v.len()));
+let nums = DropGuard::dismiss(guard);   // 不执行闭包，拿回原始值
+assert_eq!(nums.len(), 4);</code></pre></div>
+<div class="callout callout-note"><div class="callout-title"><span class="callout-tag">说明</span><span class="callout-heading">关于 <code>DropGuard</code> 的借用</span></div><div class="callout-body"><p><code>DropGuard</code> 的闭包在 drop 时以 <code>FnOnce(T)</code> 取得被包装的值。若包装的是 <code>&amp;mut Vec</code>，闭包拿到的是一次 <code>&amp;mut Vec</code>，适合回滚；若包装拥有所有权的值，drop 时会把它交给闭包后消失。<code>dismiss</code> 是关联函数（<code>DropGuard::dismiss(guard)</code>），不是方法，避免与内部值的同名方法冲突。不要用 <code>mem::forget</code> 来“取消” guard：那会连同闭包捕获的资源一起泄漏；要拿回值请用 <code>dismiss</code>。</p></div></div>
+</section>
+<section class="doc-section" id="edition-2024">
+<h2><span class="h2-num">10</span><span class="h2-title">Rust 2024 Edition 迁移与必知变化</span><a class="anchor" href="#edition-2024" aria-label="本节链接">#</a></h2>
+<span class="version-tag">1.85 · 2025-02-20 稳定 · 最低工具链 1.85</span>
+<p>Rust 2024 是 1.85.0 稳定的大版本 edition（有史以来改动面最大的一次），edition 按 crate 选择性启用，<strong>升级编译器不会自动切换 edition</strong>。1.85 同时要求 Cargo 识别 <code>edition = "2024"</code>；不要用低于 1.85 的 Rust 迁移。下面只列“会改变代码行为或让旧代码编译失败”的部分。</p>
+<h3>10.1 临时值作用域收紧（最容易遇到）</h3>
+<p><strong><code>if let</code> 的 scrutinee 临时值</strong>：2021 中临时值可能活到整个 <code>if let ... else</code> 结束；2024 中它在进入 <code>else</code> 之前（或 then 分支求值完后）就 drop。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::sync::RwLock;
+
+fn set_if_missing(lock: &amp;RwLock&lt;Option&lt;i32&gt;&gt;) {
+    if let Some(v) = *lock.read().unwrap() {
+        println!("已有值 {v}");
+    } else {
+        // 2021：读锁临时值活到整个 if let 之后，这里 write() 会死锁
+        // 2024：进入 else 前读锁已释放，这里可以加写锁
+        *lock.write().unwrap() = Some(1);
+    }
+}</code></pre></div>
+<p><strong>块尾表达式的临时值</strong>：2024 中尾表达式的临时值会在块结束时、局部变量之前 drop；不再自动延长到下一个临时作用域。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::cell::RefCell;
+
+fn borrowed_len() -&gt; usize {
+    let c = RefCell::new(String::from("hello"));
+    c.borrow().len()
+    // 2021：E0597（临时 Ref 比 c 活得久）；2024：OK（先 drop 临时 Ref，再 drop c）
+}
+
+// 反方向：2021 能编译，2024 报错——临时 String 在块尾就 drop 了
+// let n = { &amp;String::from("1234") }.len();
+// 修复：让拥有所有权的值活得足够久
+let s = String::from("1234");
+let n = s.len();</code></pre></div>
+<p>迁移时不要机械照搬旧行为：2024 的新语义通常才是你想要的（少死锁、少悬垂借用）；如果旧代码依赖延长生命周期的语义，把拥有所有权的值绑定成局部变量，或调整块边界。</p>
+<h3>10.2 RPIT 生命周期捕获：返回 <code>impl Trait</code> 默认捕获所有输入生命周期</h3>
+<p>2024 中，返回位置 <code>impl Trait</code> 的隐藏类型可以使用作用域内<strong>所有</strong>泛型参数（包括所有生命周期参数）；2021 只捕获出现在约束中的生命周期（类型参数此前就已捕获）。好处是经典“Captures 技巧/outlives 技巧”不再需要；代价是返回迭代器/借用类型会更久地借用输入。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn indices(slice: &amp;[i32]) -&gt; impl Iterator&lt;Item = usize&gt; {
+    0..slice.len()
+}
+
+fn main() {
+    let mut data = vec![1, 2, 3];
+    let it = indices(&amp;data);
+    data.push(4);                    // 2021：可编译；2024：E0502，data 被 it 借用
+    println!("{:?}", it.collect::&lt;Vec&lt;_&gt;&gt;());
+}
+// 2024 精确关闭捕获（不借用 slice）：
+// fn indices(slice: &amp;[i32]) -&gt; impl Iterator&lt;Item = usize&gt; + use&lt;&gt; { 0..slice.len() }</code></pre></div>
+<ul><li><code>use&lt;..&gt;</code>（精确捕获）在 1.82 稳定，所有 edition 可用；<strong>必须列出作用域内所有类型参数和 const 泛型参数</strong>，生命周期参数可按需列出或不列。例如 <code>fn f&lt;'a, T&gt;(x: &amp;'a (), y: T) -&gt; impl Sized + use&lt;'a, T&gt; { (x, y) }</code>；如果完全不需要捕获，写成 <code>use&lt;&gt;</code>（仅当函数没有需要列出的类型参数时）。<code>use&lt;..&gt;</code> 在 trait 的 RPITIT 中自 1.87 支持。</li><li>迁移 lint <code>impl_trait_overcaptures</code> 会在 <code>cargo fix --edition</code> 时保守地插入 <code>use&lt;&gt;</code> 以保持 2021 语义；<strong>请逐个审查</strong>：多数情况下直接删掉多余的 <code>use&lt;&gt;</code>、接受 2024 默认更好，否则函数以后想在新版里用输入生命周期会被 <code>use&lt;&gt;</code> 卡住。</li><li>旧代码里为了让隐藏类型捕获生命周期而写的 <code>T: 'a</code> 约束现在通常可以删掉；如果调用方报“生命周期不够长”，先确认返回类型是否真的需要借用输入。</li></ul>
+<h3>10.3 Match ergonomics 限制</h3>
+<p>2024 不允许在“默认绑定模式不是 move”的位置写 <code>mut</code> / <code>ref</code> / <code>ref mut</code>，也不允许在那里写 <code>&amp;</code> / <code>&amp;mut</code> 引用模式；这些写法只能出现在<strong>完全显式</strong>的模式前缀之后。目的不是禁用 match ergonomics，而是避免 <code>mut</code> 意外改变绑定模式。</p>
+<div class="table-wrap"><table><thead><tr><th>2021 合法</th><th>2024 报错原因</th><th>2024 写法</th></tr></thead><tbody><tr><td><code>let [x, mut y] = &amp;[(), ()];</code></td><td>默认模式已是 <code>ref</code>，不能写 <code>mut</code></td><td><code>let &amp;[ref x, mut y] = &amp;[(), ()];</code></td></tr><tr><td><code>let [ref x] = &amp;[()];</code></td><td>默认模式已是 <code>ref</code>，<code>ref</code> 冗余</td><td><code>let [x] = &amp;[()];</code> 或 <code>let &amp;[ref x] = &amp;[()];</code></td></tr><tr><td><code>let [&amp;x, y] = &amp;[&amp;(), &amp;()];</code></td><td>默认模式不是 move，不能写 <code>&amp;</code></td><td><code>let &amp;[&amp;x, ref y] = &amp;[&amp;(), &amp;()];</code></td></tr></tbody></table></div>
+<p>迁移：<code>cargo fix --edition</code> 会调用 <code>rust_2024_incompatible_pat</code> lint 改写为完全显式模式；也可以手动 <code>#![warn(rust_2024_incompatible_pat)]</code> 查找。新写代码时：一旦用了隐式解引用，就不要再写 <code>ref</code>/<code>mut</code> 来“修类型”，先显式写出 <code>&amp;</code> 层。</p>
+<h3>10.4 unsafe 规则收紧（务必逐行审查）</h3>
+<div class="table-wrap"><table><thead><tr><th>2021 写法</th><th>2024 要求</th></tr></thead><tbody><tr><td><code>extern "C" { fn f(); }</code></td><td><code>unsafe extern "C" { fn f(); }</code></td></tr><tr><td><code>#[no_mangle]</code>、<code>#[export_name = "..."]</code>、<code>#[link_section = "..."]</code></td><td><code>#[unsafe(no_mangle)]</code>、<code>#[unsafe(export_name = "...")]</code>、<code>#[unsafe(link_section = "...")]</code></td></tr><tr><td><code>unsafe fn f() { *p }</code>（隐式 unsafe 函数体）</td><td>函数体内逐块写 <code>unsafe { *p }</code>；<code>unsafe_op_in_unsafe_fn</code> 默认 warn</td></tr><tr><td><code>static mut N: u32 = 0;</code> 然后 <code>&amp;N</code>、<code>&amp;mut N</code> 或 <code>N += 1</code></td><td>直接生成 <code>static mut</code> 引用默认拒绝；用原子/同步类型，或 <code>&amp;raw const</code>/<code>&amp;raw mut</code> 后显式解引用</td></tr><tr><td><code>std::env::set_var(k, v)</code>（安全函数）</td><td>2024 中为 <code>unsafe fn</code>；且文档明确多线程程序中不应调用</td></tr><tr><td><code>CommandExt::before_exec</code></td><td>2024 中为 <code>unsafe fn</code>（早已推荐 <code>pre_exec</code>）</td></tr></tbody></table></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::ffi::c_char;
+
+unsafe extern "C" {
+    fn puts(s: *const c_char) -&gt; i32;
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn add(a: i32, b: i32) -&gt; i32 { a + b }
+
+static mut COUNTER: u32 = 0;
+
+fn bump() {
+    // SAFETY: 示例为单线程；真实多线程程序请改用 AtomicU32，不要这样共享 static mut。
+    unsafe { *(&amp;raw mut COUNTER) += 1; }
+}
+
+/// # Safety
+/// `p` 必须指向一个有效、已初始化、对齐的 `u8`，且在返回前保持有效。
+unsafe fn read(p: *const u8) -&gt; u8 {
+    // SAFETY: 由调用方按 # Safety 保证。
+    unsafe { *p }
+}</code></pre></div>
+<p>注意：<code>cargo fix --edition</code> 只会给 <code>set_var</code> 等调用套上 <code>unsafe</code> 并留下 TODO，<strong>它无法验证线程安全</strong>；<code>&amp;raw mut</code> 也不会让无同步的 <code>static mut</code> 访问变得正确。2024 的这些改动只是把责任显式化，soundness 仍由你证明。</p>
+<h3>10.5 其他语言变化</h3>
+<ul><li><strong>never type fallback</strong>：2024 中 never type fallback 已是 <code>!</code>；1.100 起<strong>旧 edition 也改成 <code>!</code></strong>，这是超出 2024 edition 的破坏性变化，见 §11。迁移到 2024 时若遇到“推断类型变化/更少 <code>()</code>”，通常是它。</li><li><strong>宏片段说明符</strong>：2024 中 <code>expr</code> 片段也可以匹配 <code>const { ... }</code> 与 <code>_</code> 表达式；保留旧行为用新增的 <code>expr_2021</code>。<code>cargo fix --edition</code> 会把所有 <code>$x:expr</code> 改成 <code>$x:expr_2021</code> 以保持旧规则——<strong>大多数 crate 应撤销这个改动</strong>，除非确实存在与 <code>const $x:expr</code> 等规则重叠的匹配歧义（需手动检查）。</li><li><strong><code>missing_fragment_specifier</code> 变成硬错误</strong>：<code>macro_rules!</code> 中 <code>$x</code> 必须写片段类型（<code>$x:expr</code>、<code>$x:ident</code>、<code>$x:tt</code> 等），不能再省略。</li><li><strong><code>gen</code> 成为保留关键字</strong>：升级后变量/函数名叫 <code>gen</code> 的代码要改成 <code>r#gen</code>（或重命名）。<code>gen</code> 块（生成器）本身仍未稳定，不要依赖 nightly 语法。</li><li><strong>保留语法</strong>：<code>#"foo"#</code> 风格的字符串字面量与 <code>##</code> token 被保留给未来，升级后相关宏/代码可能需要调整。</li><li>其余（<code>box</code> 模式不再语法允许、<code>Future</code>/<code>IntoFuture</code> 进 prelude、<code>Box&lt;[T]&gt;</code> 的 IntoIterator）属于低频或正向变化，见下节。</li></ul>
+<h3>10.6 标准库、Cargo 与工具链变化</h3>
+<div class="table-wrap"><table><thead><tr><th>领域</th><th>2024 变化</th><th>你需要注意什么</th></tr></thead><tbody><tr><td>prelude</td><td>新增 <code>Future</code>、<code>IntoFuture</code></td><td>2024 中可直接写 <code>Future</code>；显式 <code>use std::future::Future</code> 仍无害</td></tr><tr><td><code>Box&lt;[T]&gt;</code></td><td><code>boxed_slice.into_iter()</code> 现在消耗 Box、产出 <code>T</code></td><td>2021 中该方法自动借用、产出 <code>&amp;T</code>；需要引用时明确写 <code>iter()</code> 或 <code>(&amp;*boxed).into_iter()</code></td></tr><tr><td>环境变量</td><td><code>env::set_var</code>、<code>env::remove_var</code> 在 2024 为 unsafe</td><td>只在确实能保证单线程时用；给子进程设置环境用 <code>Command::env/env_remove</code></td></tr><tr><td>Cargo</td><td>默认 resolver 3：MSRV 感知依赖解析；移除过时键名；继承依赖的 <code>default-features</code> 规则变化</td><td>检查 <code>Cargo.toml</code> 旧键与 workspace 依赖继承；最好在根 <code>[workspace]</code> 写 <code>resolver = "3"</code></td></tr><tr><td>rustdoc</td><td>doctest 合并为一个可执行文件；嵌套 <code>include!</code> 相对路径行为变化</td><td>合并后 doctest 间全局状态可能相互影响，别依赖每个 doctest 独立进程</td></tr><tr><td>rustfmt</td><td>引入 style edition（<code>style_edition = "2024"</code> 等）</td><td>格式差异变大时应单独提交格式化 commit，避免与逻辑改动混在一起</td></tr></tbody></table></div>
+<h3>10.7 迁移清单（按顺序做）</h3>
+<ol><li>先提交/清空工作区；升级工具链到当前稳定版（至少 1.85；建议直接 1.100.1）：<code>rustup update stable</code>，<code>rustc --version</code> 确认。</li><li>先不改 edition，运行完整测试/检查作为基线：<code>cargo test --workspace --all-features</code>、<code>cargo clippy --workspace --all-targets</code>。</li><li>运行 <code>cargo fix --edition --workspace --all-targets</code>（必要时加 <code>--allow-dirty</code>/<code>--allow-staged</code>，但务必先提交）。它会做保守改写：插入 <code>use&lt;&gt;</code>、把宏改为 <code>expr_2021</code>、把 2024 的模式改写成完全显式、为 <code>set_var</code> 加 <code>unsafe</code>。</li><li>把各 crate 的 <code>Cargo.toml</code> 改为 <code>edition = "2024"</code>（并补 <code>rust-version = "1.85"</code> 或项目实际 MSRV）。<strong>逐项审查</strong>自动改写：删除多余的 <code>use&lt;&gt;</code>、还原不应改的 <code>expr</code>、补齐 <code>SAFETY</code> 注释、把 <code>static mut</code> 改成正确的同步原语。</li><li><code>cargo check --workspace --all-targets --all-features</code>；重点检查 E0502/E0597/E0716（RPIT 与临时值）、match 模式、unsafe 块。</li><li>运行 <code>cargo clippy --workspace --all-targets --all-features -- -D warnings</code>、<code>cargo fmt --all --check</code>、<code>cargo test --workspace --all-features</code>、doc tests；按项目支持矩阵测试 feature 组合与目标平台。</li><li>因为 1.100 的 never type fallback 对所有 edition 生效：先 <code>cargo update</code> 更新依赖，再处理 <code>dependency_on_unit_never_type_fallback</code> / <code>never_type_fallback_flowing_into_unsafe</code> 报错（显式类型标注或 turbofish，不要一上来就 <code>allow</code>）。</li><li>公开发布的库：提升 edition 会把 MSRV 提到 1.85，写进 changelog；检查下游可能依赖的公开 API 是否受 RPIT 捕获、<code>IntoIterator</code>、<code>impl Trait</code> 边界影响。</li></ol>
+</section>
+<section class="doc-section" id="releases">
+<h2><span class="h2-num">11</span><span class="h2-title">Rust 1.85 → 1.100 变化时间线与新能力</span><a class="anchor" href="#releases" aria-label="本节链接">#</a></h2>
+<span class="version-tag">核验于 2026-12-19 · 最新稳定 1.100.1 · 1.101.0 预计 2026-12-24（beta）</span>
+<h3>11.1 一页时间线</h3>
+<div class="table-wrap"><table><thead><tr><th>版本</th><th>发布日期</th><th>最值得记住的变化</th></tr></thead><tbody><tr><td>1.85.0</td><td>2025-02-20</td><td><strong>Rust 2024 Edition 稳定</strong>；<strong>async 闭包</strong> <code>async || {}</code> 与 <code>AsyncFn*</code>；<code>Future</code>/<code>IntoFuture</code> 进 2024 prelude</td></tr><tr><td>1.86.0</td><td>2025-04-03</td><td><strong>trait object 上溯</strong>到 supertrait；<code>#[target_feature]</code> 可标注安全函数；切片/<code>HashMap</code> 的 <code>get_disjoint_mut</code>；<code>next_up/next_down</code>；<code>-O</code> 等价 <code>opt-level=3</code></td></tr><tr><td>1.87.0</td><td>2025-05-15</td><td><code>io::pipe</code>；trait 中返回位置 <code>impl Trait</code> 的 <code>use&lt;..&gt;</code>；<code>Vec::with_capacity</code> 保证实际至少分配请求量；<code>asm_goto</code></td></tr><tr><td>1.88.0</td><td>2025-06-26</td><td><strong>let chains（仅 2024 Edition）</strong>；<code>#[unsafe(naked)]</code> 裸函数；<code>cfg(true)</code>/<code>cfg(false)</code>；Cargo 自动 GC 缓存；<code>HashMap</code>/<code>HashSet::extract_if</code></td></tr><tr><td>1.89.0</td><td>2025-08-07</td><td><code>File::lock/lock_shared/try_lock</code> 文件锁；<code>Result::flatten</code>；<code>NonNull::from_ref/from_mut</code>；<code>i128/u128</code> 可用于 <code>extern "C"</code>；<code>x86_64-apple-darwin</code> 开始降级</td></tr><tr><td>1.90.0</td><td>2025-09-18</td><td><code>x86_64-unknown-linux-gnu</code> 默认改用 LLD 链接器；<code>cargo publish --workspace</code>；<code>x86_64-apple-darwin</code> 降为 Tier 2 with host tools（不再保证完整测试通过）</td></tr><tr><td>1.91.0</td><td>2025-10-30</td><td>整数 <strong><code>strict_*</code> 运算</strong>（release 下溢出也 panic）；<code>Duration::from_mins/from_hours</code>；<code>aarch64-pc-windows-msvc</code> 升 Tier 1；悬垂裸指针 lint 默认警告；BTreeMap/BTreeSet <code>extract_if</code></td></tr><tr><td>1.92.0</td><td>2025-12-11</td><td>never type fallback 相关 future-compat lint 默认拒绝；Linux 上 <code>panic=abort</code> 仍生成 unwind 表；<code>Box/Rc/Arc::new_zeroed*</code>；<code>RwLockWriteGuard::downgrade</code></td></tr><tr><td>1.93.0</td><td>2026-01-22</td><td><code>std::fmt::from_fn</code>；<code>Vec/String::into_raw_parts</code>；切片的 <code>MaybeUninit</code> 方法；<code>asm!</code> 内语句可加 <code>cfg</code>；musl 升级 1.2.5；全局分配器可用 TLS</td></tr><tr><td>1.94.0</td><td>2026-03-05</td><td><code>slice::array_windows</code>（定长窗口）；<code>LazyCell/LazyLock</code> 的 <code>get/get_mut/force_mut</code>；Cargo 配置 <code>include</code>、TOML 1.1 解析；AVX512FP16/NEON fp16 intrinsics</td></tr><tr><td>1.95.0</td><td>2026-04-16</td><td><strong><code>cfg_select!</code></strong>；<strong>match 分支的 <code>if let</code> guard</strong>；<code>MaybeUninit&lt;[T; N]&gt;</code> 与数组互转；<code>core::range</code> 新范围类型；<code>Atomic*::update</code>；<code>Vec::push_mut/insert_mut</code></td></tr><tr><td>1.96.0</td><td>2026-05-28</td><td><code>assert_matches!</code>/<code>debug_assert_matches!</code>（不在 prelude，需手动导入）；wasm 未定义符号改为链接错误；Cargo 修复第三方 registry 两个安全问题</td></tr><tr><td>1.97.0</td><td>2026-07-09</td><td>符号修饰 v0 默认启用；Cargo <code>[build] warnings</code> 与 <code>linker_messages</code> 默认显示；整数 <code>bit_width</code>、<code>highest_one</code>、<code>lowest_one</code>、<code>isolate_*</code></td></tr><tr><td>1.98.0</td><td>2026-08-20</td><td>浮点 <code>algebraic_add/sub/mul/div/rem</code>；<strong><code>format_into</code> + <code>NumBuffer</code></strong>；<code>str::substr_range</code>/<code>subslice_range</code>；<code>String::from_utf16le/be</code>；<code>strip_circumfix</code>；<code>std::range::legacy</code></td></tr><tr><td>1.99.0</td><td>2026-10-01</td><td><strong>可在 Rust 中定义 C 变参函数</strong>；<code>Layout::for_value_raw</code>、<code>size_of_val_raw/align_of_val_raw</code>；<code>Vec::into_parts/from_parts</code>；<code>Box::into_non_null/from_non_null</code>；<code>File</code> 时间设置；<code>Box::leak</code> 反模式说明</td></tr><tr><td>1.100.0</td><td>2026-11-12</td><td><strong>never type <code>!</code> 稳定</strong>（<code>Infallible</code> 成为 <code>!</code> 别名，fallback 在所有 edition 改为 <code>!</code>）；<strong><code>Allocator</code> API</strong>；<strong><code>DropGuard</code></strong>；<code>conjure_zst</code>；Cargo <code>unused_dependencies</code> lint、<code>min-publish-age</code>、<code>cargo install</code> 用包内锁、新构建目录布局；<code>Box/Rc/Arc::map</code>、<code>Box::take</code></td></tr><tr><td>1.100.1</td><td>2026-11-27</td><td>修复 1.100.0 中部分类型未被推断为 <code>Iterator</code> 的回归；<strong>当前最新稳定版</strong></td></tr><tr><td>1.101.0</td><td>2026-12-24（计划）</td><td>核验日仍为 beta；<code>releases.rs</code> 列出的待稳定项包括 <code>slice_split_once</code>、<code>{Rc, Arc}::is_unique</code> 等，<strong>发布前不要依赖</strong>，以 12 月 24 日官方公告为准</td></tr></tbody></table></div>
+<p>&gt; 说明：表中把“语言/库稳定”压缩为日常开发最可能用到的条目；版本号与日期来自 Rust 官方博客、Rust Release Notes 与 releases.rs，核验日期 2026-12-19。部分平台支持（Tier 调整）与构建系统内部变化不逐条列出，升级前看对应版本公告的 Compatibility Notes。</p>
+<h3>11.2 最值得马上用起来的几个新能力</h3>
+<p><strong>let chains（1.88，仅 2024 Edition）</strong>：把多个 <code>let</code> 模式与布尔条件串在一个 <code>if</code>/<code>while</code> 里，省掉右金字塔和 <code>if let</code> 嵌套。<code>match</code> 里的 <code>if let</code> guard 则是 1.95，且 guard <strong>不参与穷尽性检查</strong>。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// 2024 Edition + 1.88+：let chains
+if let Some(user) = users.get(&amp;id)
+    &amp;&amp; user.active
+    &amp;&amp; let Some(role) = &amp;user.role
+{
+    println!("{role}");
+}
+
+// 1.95+：match 分支的 if-let guard；仍需兜底分支
+match input {
+    Some(s) if let Ok(n) = s.parse::&lt;u32&gt;() =&gt; println!("{n}"),
+    Some(_) =&gt; println!("不是数字"),
+    None =&gt; {}
+}</code></pre></div>
+<p><strong><code>cfg_select!</code>（1.95+）</strong>：标准库内置的编译期分支选择，用法接近 <code>cfg-if</code> crate；匹配第一个为真的 <code>cfg</code> 谓词，可带 <code>_</code> 兜底，谓词不写 <code>cfg(...)</code> 外壳，因此 <code>cfg-if</code> 依赖常可去掉。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">cfg_select! {
+    target_os = "windows" =&gt; {
+        fn os_name() -&gt; &amp;'static str { "windows" }
+    }
+    unix =&gt; {
+        fn os_name() -&gt; &amp;'static str { "unix" }
+    }
+    _ =&gt; {
+        fn os_name() -&gt; &amp;'static str { "other" }
+    }
+}</code></pre></div>
+<p><strong><code>assert_matches!</code>（1.96+）</strong>：断言值匹配模式，失败时打印 <code>Debug</code> 值（比 <code>assert!(matches!(..))</code> 信息多）；<code>debug_assert_matches!</code> 只在 debug 断言开启时生效。宏没有进 prelude，避免与生态里的同名宏冲突，所以需要 <code>use std::assert_matches;</code>。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::assert_matches;
+
+let res: Result&lt;i32, &amp;str&gt; = Ok(7);
+assert_matches!(res, Ok(1..=9));</code></pre></div>
+<p><strong><code>get_disjoint_mut</code>（1.86+）</strong>：一次借出多个不相交元素的可变引用，绕开“同一容器不能同时有两个 <code>&amp;mut</code> 元素”的经典问题；失败返回错误而不是 panic。切片、<code>HashMap</code> 等都有。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let mut scores = [10, 20, 30, 40];
+if let Ok([a, b]) = scores.get_disjoint_mut([0, 2]) {
+    std::mem::swap(a, b);          // 交换第 0 与第 2 个元素
+}
+assert_eq!(scores, [30, 20, 10, 40]);
+
+use std::collections::HashMap;
+let mut map = HashMap::from([("a", 1), ("b", 2), ("c", 3)]);
+if let Ok([x, y]) = map.get_disjoint_mut(["a", "c"]) {
+    *x += 10;
+    *y += 30;
+}
+assert_eq!(map["a"], 11);
+assert_eq!(map["c"], 33);</code></pre></div>
+<p><strong><code>DropGuard</code>（1.100+）与 <code>!</code>（1.100+）</strong>：<code>DropGuard</code> 已在 §09 示例；<code>Result&lt;T, !&gt;</code> 与 <code>Infallible</code> 的用法见 §02。两者都是 1.100 最值得记住的稳定项。</p>
+<p><strong>数字与字符串的小工具</strong>：<code>Duration::from_mins(5)</code>/<code>from_hours(2)</code>（1.91）比手算秒数清晰；<code>strict_add</code> 等（1.91）让“这里绝不能溢出”不受 release 影响；<code>format_into(&amp;mut NumBuffer)</code>（1.98）替代为整数格式化引入 <code>itoa</code>；<code>s.trim_prefix("...")</code>/<code>trim_suffix</code>（1.100）只在前后缀存在时去掉（与 <code>strip_prefix</code> 的 <code>Option</code> 语义不同，<code>trim_*</code> 返回 <code>&amp;str</code>）；<code>str::substr_range</code>（1.98）把借来的子串还原为源串字节区间，适合解析器错误定位。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let mut buf = core::fmt::NumBuffer::new();   // 1.98+
+let text = 42u64.format_into(&amp;mut buf);
+assert_eq!(text, "42");
+
+assert_eq!("../data/file.txt".trim_prefix("../"), "data/file.txt"); // 1.100+
+assert_eq!("name.rs".trim_suffix(".rs"), "name");                   // 1.100+</code></pre></div>
+<p><strong>异步与并发</strong>：<code>async</code> 闭包与 <code>AsyncFn*</code>（1.85）让高阶异步函数签名更自然；<code>AsyncFn</code> 可借用环境与参数，不再需要手写 <code>for&lt;'a&gt; Fn(&amp;'a T) -&gt; impl Future</code> 或 <code>Box::pin</code> 包装。<code>Atomic*::update</code> / <code>try_update</code>（1.95）提供 CAS 循环的便捷封装，避免手写 <code>fetch_update</code> 的样板。<code>File::lock</code>（1.89）和 <code>io::pipe()</code>（1.87）补齐标准库基础设施，但文件锁在不同平台的语义差异较大（例如 Solaris 的实现因语义不符在 1.98 被移除），跨平台锁文件请先读文档并测试。</p>
+<h3>11.3 工具链、平台与兼容性（升级前扫一眼）</h3>
+<ul><li><strong>构建与链接</strong>：1.90 起 <code>x86_64-unknown-linux-gnu</code> 默认使用 LLD；1.96 起最低外部 LLVM 为 21，1.101 beta 提到 22；1.97 起符号修饰默认 v0（更利于 demangle 与泛型参数展示，但依赖旧符号名/工具链的脚本可能受影响）；1.97 起链接器输出默认作为 <code>linker_messages</code> lint 显示。</li><li><strong>平台支持</strong>：<code>x86_64-apple-darwin</code> 从 1.89/1.90 降为 Tier 2 with host tools；<code>i686-pc-windows-gnu</code> 在 1.88 降为 Tier 2（1.100 起为无 host tools 的 Tier 2）；<code>aarch64-pc-windows-msvc</code> 1.91 升 Tier 1。静态 musl 目标 1.93 升级到 musl 1.2.5（DNS 解析改进，但极老依赖需更新 <code>libc</code>）。做嵌入式/交叉编译时，升级前查目标三连（target triple）的 tier 变化。</li><li><strong>Cargo</strong>：1.88 自动 GC 旧缓存；1.90 <code>cargo publish --workspace</code> 可一次发布整个工作区；1.94 配置支持 <code>include</code> 与 TOML 1.1（使用 TOML 1.1 语法会抬高 Cargo/MSRV）；1.97 <code>[build] warnings = "deny"</code>（或 <code>CARGO_BUILD_WARNINGS=deny</code>）控制构建警告；1.100 引入 <code>[lints.cargo]</code>、未使用依赖警告、依赖冷却期 <code>min-publish-age</code>、<code>cargo install</code> 默认使用包内锁文件、构建目录新布局。CI 里不要解析 <code>target/</code> 内部路径，用 <code>cargo metadata</code> 或 Cargo JSON 消息。</li><li><strong>Nightly 前沿（了解即可）</strong>：并行前端、下一代 trait solver 与借用检查器、<code>gen</code> 块、更多 <code>Allocator</code> 容器集成等仍在推进，未进入 1.100 稳定公告的能力不要写进生产代码；nightly 特性会变，查 The Unstable Book 与 tracking issue 为准。</li></ul>
+</section>
+<section class="doc-section" id="errors-cheatsheet">
+<h2><span class="h2-num">12</span><span class="h2-title">编译错误速查：看到报错先想哪条</span><a class="anchor" href="#errors-cheatsheet" aria-label="本节链接">#</a></h2>
+<span class="version-tag">高频 · 先读 help 里的具体类型，再看下表</span>
+<h3>12.1 所有权、借用与生命周期</h3>
+<div class="table-wrap"><table><thead><tr><th>错误 / 症状</th><th>典型根因</th><th>最小修复</th></tr></thead><tbody><tr><td>E0382 use of moved value</td><td>值被 move 后又使用：赋给新变量、传入按值函数、<code>for</code> 消耗了集合、<code>move</code> 闭包捕获</td><td>改为借用（<code>&amp;</code>/<code>&amp;mut</code>/<code>iter()</code>）；真需要两份所有权再 <code>clone()</code>；或让原值最后使用</td></tr><tr><td>E0502 cannot borrow as mutable because also borrowed as immutable</td><td>活跃的共享借用还在：变量引用、迭代器、临时 guard、方法返回的 <code>&amp;</code></td><td>缩小借用作用域到最后一次使用；先 <code>collect</code> 结果；拆字段；用 <code>get_disjoint_mut</code>；注意锁/<code>RefCell</code> guard 的作用域</td></tr><tr><td>E0499 cannot borrow as mutable more than once</td><td>同时存在两个 <code>&amp;mut</code>；常见于缓存了容器元素的 <code>&amp;mut</code> 再借用整个容器</td><td>保存索引而不是引用；<code>split_at_mut</code>/<code>get_disjoint_mut</code>/<code>iter_mut</code>；<code>mem::take</code> 后处理；不要在结构体里长期保存内部 <code>&amp;mut</code></td></tr><tr><td>E0505 cannot move out because borrowed</td><td>值还有活跃借用时被移动（含 <code>Drop</code> 类型字段）</td><td>先让借用结束；用 <code>mem::take</code>/<code>replace</code>/<code>Option::take</code> 换出；或调整字段所有权</td></tr><tr><td>E0507 cannot move out of borrowed content / index</td><td>试图从 <code>&amp;</code> / <code>&amp;mut</code> 后面移出非 <code>Copy</code> 值（容器索引、<code>Deref</code>）</td><td><code>Option::take</code>、<code>mem::replace</code>、<code>clone</code>；消费容器用 <code>into_iter()</code></td></tr><tr><td>E0597 value does not live long enough</td><td>局部变量/临时值不够活；常见于返回引用、把 guard 留到块尾、2024 临时作用域收紧</td><td>让数据拥有所有权或先绑定临时值；缩短 guard 作用域；返回 <code>String</code>/<code>Vec</code> 而不是引用</td></tr><tr><td>E0515 cannot return reference to local variable</td><td>返回指向函数内局部值的引用</td><td>返回拥有所有权的值、索引/区间，或改为由调用方传入数据；<code>&amp;'static str</code> 字面量可以</td></tr><tr><td>E0716 temporary value dropped while borrowed</td><td><code>let s = make().as_str()</code> 这类：临时值语句末被 drop</td><td>先把拥有所有权的值绑定：<code>let owned = make(); let s = owned.as_str();</code></td></tr><tr><td>E0106 missing lifetime specifier</td><td>结构体/返回引用没有足够信息推断生命周期</td><td>为输入输出加 <code>'a</code> 并按省略规则关联；能改为拥有数据就改拥有</td></tr><tr><td>返回 <code>impl Trait</code> 后调用方突然报借用冲突</td><td>2024 RPIT 默认捕获所有输入生命周期</td><td>若返回类型确实不借用输入，加 <code>+ use&lt;&gt;</code>（有泛型参数时列出所需类型参数）；见 §10.2</td></tr></tbody></table></div>
+<h3>12.2 Trait、类型、异步与其他</h3>
+<div class="table-wrap"><table><thead><tr><th>错误 / 症状</th><th>典型根因</th><th>最小修复</th></tr></thead><tbody><tr><td>E0277 trait bound not satisfied</td><td>缺少 <code>Debug</code>/<code>Clone</code>/<code>Default</code>/<code>Send</code>/<code>Sync</code>/<code>Sized</code>/<code>'static</code>/<code>Fn</code> 等；具体看 <code>the trait ... is not implemented for ...</code> 里的类型</td><td>为本地类型 <code>derive</code>；给泛型加约束；需要跨线程则换 <code>Arc</code>/<code>Mutex</code> 或补 <code>Send</code>；<code>?Sized</code> 泛型需显式 <code>T: ?Sized</code></td></tr><tr><td>E0308 mismatched types</td><td><code>String</code> 与 <code>&amp;str</code>、<code>&amp;T</code> 与 <code>&amp;mut T</code>、不同整数类型、<code>Result</code> 与 <code>Option</code>、迭代器 <code>Item</code> 不一致</td><td>看编译器标注的 expected/found；用 <code>as_str()</code>/<code>as_deref()</code>/<code>to_string()</code>、<code>?</code> 转换错误，避免无脑 <code>as</code></td></tr><tr><td>E0119 conflicting implementations</td><td>孤儿规则或重叠的 blanket impl；为 <code>T</code> 的通用实现与具体实现冲突</td><td>用本地 newtype 包装外部类型；收窄泛型约束；减少 blanket impl；不要依赖 nightly specialization</td></tr><tr><td>E0207 type parameter not constrained</td><td><code>impl&lt;T&gt; Foo for Bar</code> 中 <code>T</code> 没出现在自类型 trait 参数或关联类型中</td><td>删除多余参数，或加 <code>PhantomData&lt;T&gt;</code> 字段（同时考虑型变、dropck、auto traits）</td></tr><tr><td>E0433 / E0432 unresolved path / import</td><td>模块路径或 <code>use</code> 不对；<code>mod</code> 未声明；feature 未启用；edition 路径差异</td><td>用 <code>crate::</code>/<code>self::</code>/<code>super::</code>；检查 <code>mod</code> 与 <code>#[cfg(feature)]</code>；读 <code>help: a similar path exists</code></td></tr><tr><td><code>future cannot be sent between threads safely</code></td><td>跨 <code>.await</code> 持有 <code>!Send</code> 值：<code>Rc</code>、<code>RefCell</code> guard、<code>std::sync::MutexGuard</code>、非 <code>Sync</code> 引用</td><td>用块作用域在 await 前释放；换 <code>tokio::sync::Mutex</code>；用 <code>spawn_local</code> 或 <code>spawn_blocking</code>；见 §06</td></tr><tr><td><code>borrowed data escapes outside of closure/function</code></td><td>闭包/<code>spawn</code> 要求 <code>'static</code>，或返回引用超出参数生命周期</td><td><code>move</code> 闭包并移交所有权；<code>thread::scope</code>；<code>Arc::clone</code> 后 move；不要把局部引用丢进 <code>'static</code> 任务</td></tr><tr><td><code>trait ... is not dyn compatible</code></td><td>trait 含泛型方法、返回 <code>Self</code>、关联常量、未指定关联类型</td><td>给不参与 dyn 的方法加 <code>where Self: Sized</code>；泛型方法改泛型 trait 参数；明确关联类型；必要时改用枚举</td></tr><tr><td>E0599 method not found（表面是迭代器问题）</td><td>缺 trait 导入（如 <code>use rayon::prelude::*</code>、<code>itertools::Itertools</code>）；类型推断未定；方法属于具体容器而非迭代器</td><td>导入 trait；先 <code>collect::&lt;Vec&lt;_&gt;&gt;()</code> 再调用；给闭包参数标注类型</td></tr><tr><td>语法错误：let chains 不允许 / <code>gen</code> 是关键字</td><td>没切到 2024 Edition，或升级 2024 后变量名叫 <code>gen</code></td><td>let chains 需要 <code>edition = "2024"</code>（1.88+）；<code>gen</code> 改 <code>r#gen</code> 或重命名</td></tr><tr><td><code>Result&lt;_, !&gt;</code> / <code>Infallible</code> 推断变化</td><td>1.100 never type fallback 从 <code>()</code> 变 <code>!</code></td><td>加显式类型标注或 turbofish；先 <code>cargo update</code> 升级依赖</td></tr></tbody></table></div>
+<div class="callout callout-tip"><div class="callout-title"><span class="callout-tag">技巧</span><span class="callout-heading">读报错的方法</span></div><div class="callout-body"><ol><li>先看<strong>第一个</strong> error，不要先修后面一串级联错误。</li><li>找 <code>expected</code> / <code>found</code>、<code>help:</code>、<code>note:</code>：编译器经常已经给出最小改法（例如 <code>use&lt;&gt;</code>、<code>consider borrowing here</code>）。</li><li>生命周期错误先画“值在哪里创建、引用在哪里最后使用、在哪里 drop”；借用错误先找“最后一次使用”和临时 guard 的 drop 点。</li><li><code>E0277</code> 只报“不满足某个 trait”时，先在完整输出里搜索 <code>help: the trait</code> 或 <code>required by a bound</code>，定位到真正需要修改的具体类型，而不是盲目给所有泛型加约束。</li></ol></div></div>
+</section>
+<section class="doc-section" id="idioms-review">
+<h2><span class="h2-num">13</span><span class="h2-title">惯用法、性能与代码审查清单</span><a class="anchor" href="#idioms-review" aria-label="本节链接">#</a></h2>
+<h3>13.1 写得像 Rust：高性价比惯用法</h3>
+<ul><li><strong>API 参数用借用，返回按需拥有</strong>：参数优先 <code>&amp;str</code>、<code>&amp;[T]</code>、<code>&amp;Path</code>、<code>impl Read</code>/<code>impl Iterator</code>；需要存储或跨线程传递时再返回拥有类型。返回值是“借用或拥有二选一”时用 <code>Cow&lt;'_, str&gt;</code>。</li><li><strong><code>let ... else</code> 消掉缩进金字塔</strong>：前置条件不满足就提前返回，后面正常路径保持平坦。</li><li><strong><code>?</code> + <code>TryFrom</code> 代替 <code>as</code> 与手动 match</strong>：转换失败可恢复；<code>as</code> 只用于位宽/符号语义明确的场景。</li><li><strong><code>entry</code> API 做“不存在则插入”</strong>，避免 <code>contains_key</code> + <code>insert</code> 两次查找。</li><li><strong>用 newtype 表达不变量</strong>：<code>struct Port(u16)</code>、<code>struct UserId(u64)</code>，把校验集中在构造函数；类型上不可表示的非法状态就不要表示。</li><li><strong>用枚举表达有限状态</strong>，不要用 <code>bool</code> + 若干 <code>Option</code> 字段拼状态（“非法状态不可表示”）。</li><li><strong>公共枚举/结构体考虑 <code>#[non_exhaustive]</code></strong>：允许以后加变体/字段而不破坏下游匹配；代价是下游必须写通配分支。</li><li><strong>sealed trait 控制扩展</strong>：公开 trait 不打算让外部实现时，用私有模块里的 <code>Sealed</code> 作为 supertrait。</li><li><strong><code>#[must_use]</code> 标在“返回值忽略就可能是 bug”的函数/类型上</strong>；纯查询或消费型函数不要乱标，否则调用方到处 <code>let _ =</code>。</li><li><strong><code>Default</code> + <code>..Default::default()</code> 或 builder</strong>：配置结构字段多、可选参数多时，builder 比超长参数列表清晰；小而固定的参数直接用结构体字面量。</li><li><strong><code>#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]</code> 按需 derive</strong>；不要让 <code>Ord</code> 与 <code>PartialEq</code> 不一致；不要为省事给含浮点的类型 derive <code>Eq</code>/<code>Ord</code>。</li></ul>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::borrow::Cow;
+
+fn normalize(input: &amp;str) -&gt; Cow&lt;'_, str&gt; {
+    if input.contains(' ') {
+        Cow::Owned(input.replace(' ', "_"))
+    } else {
+        Cow::Borrowed(input)        // 不需要分配
+    }
+}
+
+fn parse_port(s: &amp;str) -&gt; Option&lt;u16&gt; {
+    let Ok(port) = s.trim().parse::&lt;u16&gt;() else {
+        return None;                // 提前返回，正常路径保持平坦
+    };
+    (port &gt; 0).then_some(port)
+}
+
+mod private {
+    pub trait Sealed {}
+    impl Sealed for super::Widget {}
+}
+pub trait WidgetExt: private::Sealed {
+    fn describe(&amp;self) -&gt; String;
+}
+struct Widget;
+impl WidgetExt for Widget {
+    fn describe(&amp;self) -&gt; String { "widget".into() }
+}
+
+assert!(matches!(normalize("a b"), Cow::Owned(_)));
+assert!(matches!(normalize("ab"), Cow::Borrowed(_)));
+assert_eq!(parse_port(" 8080 "), Some(8080));
+assert_eq!(Widget.describe(), "widget");</code></pre></div>
+<h3>13.2 性能与资源：先测量，再优化</h3>
+<div class="table-wrap"><table><thead><tr><th>症状 / 目标</th><th>优先检查</th><th>常用手段</th></tr></thead><tbody><tr><td>程序整体慢</td><td>是否 release？是否在测 debug？瓶颈在 CPU、分配还是 IO</td><td><code>cargo build --release</code>；criterion 基准；flamegraph/perf；<code>std</code> 分配统计或 heaptrack</td></tr><tr><td>热路径分配多</td><td>每次循环的 <code>String</code>、<code>Vec</code>、<code>format!</code>、<code>collect</code></td><td>预分配 <code>with_capacity</code>；复用 buffer（<code>clear()</code>）；<code>write!</code> 到已有 <code>String</code>；<code>format_into</code>；<code>Cow</code>；<code>SmallVec</code>/<code>ArrayVec</code>（确有收益时）</td></tr><tr><td>克隆多</td><td>结构体/集合被反复 <code>clone()</code></td><td>传引用；<code>Arc</code> 共享只读；<code>mem::take</code> 换出；<code>Cow</code>；<code>Arc::make_mut</code></td></tr><tr><td>迭代器链慢</td><td>是否真的融合失败、是否中间 <code>collect</code></td><td>让适配器链保持惰性；删除中间集合；<code>try_fold</code>/手写循环（仅在 profile 证明时）</td></tr><tr><td>多核没用满</td><td>任务粒度、锁竞争、序列化/IO 瓶颈</td><td><code>rayon</code> 数据并行；分块；减少共享状态；每线程局部累加后合并</td></tr><tr><td>内存峰值高</td><td>一次读入整个文件、无界 channel、缓存不淘汰</td><td>流式 <code>BufReader</code>；有界 channel；LRU/分片；限制并发数（<code>Semaphore</code>）</td></tr><tr><td>格式化/数字慢</td><td><code>format!</code>、<code>to_string</code> 的热路径</td><td><code>format_into</code> + <code>NumBuffer</code>；写 <code>io::Write</code>；不追求微优化时保持清晰</td></tr></tbody></table></div>
+<ul><li><strong>不要默认加 <code>#[inline(always)]</code>、<code>unsafe</code>、<code>lto = "fat"</code> 或用 <code>HashMap</code> 换 <code>BTreeMap</code> 就更快</strong>；先建立基准（同构建配置、同数据、多次取中位数/方差），再比较。</li><li><strong><code>black_box</code></strong>：criterion 基准测试里用 <code>std::hint::black_box</code> 阻止编译器把被测代码常量折叠/删除；不要在生产代码里滥用。</li><li><strong>克隆 <code>Arc</code> 成本低但你共享的是不可变数据</strong>；若共享后频繁写，锁竞争或 <code>Arc::make_mut</code> 的克隆可能比拷贝更贵。</li><li><strong><code>#[global_allocator]</code></strong> 换成 jemalloc/mimalloc 是整体收益手段，先用基准证明分配器是瓶颈；1.100 的 <code>Allocator</code> 用于给特定容器指定分配器（arena/bump），不是全局替换的替代品。</li><li><strong>panic 策略</strong>：release 加 <code>panic = "abort"</code> 可减体积/提升优化空间，但 <code>catch_unwind</code> 失效、Drop 在 panic 时仍会运行（abort 直接终止）；库不要决定最终二进制的 panic 策略。</li></ul>
+<h3>13.3 Code Review / 自审清单</h3>
+<ul><li><strong>所有权与借用</strong>：有没有用 <code>clone()</code> 掩盖设计问题？闭包里捕获是否过大（<code>move</code> 了整个 <code>Arc</code> 结构而不是所需字段/克隆句柄）？有没有为通过借用检查而保存索引/引用的生命周期风险？</li><li><strong>错误处理</strong>：库的公开 API 是否泄露 <code>unwrap</code>/<code>expect</code>/<code>panic!</code>？错误是否保留 source 链？<code>?</code> 有没有把错误类型吞成字符串导致无法分支？<code>main</code> 是否返回正确退出码？</li><li><strong>panic 边界</strong>：<code>unwrap</code> 的每个位置是否有不变量证明？<code>Drop</code> 里会不会 panic？FFI/线程边界是否 <code>catch_unwind</code>？<code>Mutex</code> 中毒处理是否符合预期？</li><li><strong>并发</strong>：锁顺序是否固定？有没有跨 <code>.await</code> 持锁？channel 是否有界、关闭后发送端行为是否处理？共享原子变量的 <code>Ordering</code> 是否配对？任务是否会被 Join/回收，取消时状态是否一致？</li><li><strong>async</strong>：阻塞调用/CPU 密集是否进了 <code>spawn_blocking</code>/专用线程？<code>select!</code> 分支是否取消安全？超时后是否避免重复提交副作用？spawn 的任务是否可能 panic 而无人观察？</li><li><strong>unsafe</strong>：每个 <code>unsafe</code> 块是否有 <code>SAFETY:</code> 注释且只覆盖最小范围？边界是否封装在安全 API 后面？<code>unsafe impl Send/Sync</code> 的不变量是否写明？是否有 Miri/loom/fuzz 测试？是否在 <code>unsafe fn</code> 内也显式 <code>unsafe {}</code>（2024 默认 warn）？</li><li><strong>数值与字符串</strong>：有没有无依据的 <code>as</code> 转换？溢出语义在 release 下是否符合预期（需要时用 <code>checked_*</code>/<code>strict_*</code>）？字符串切片按字节还是字符？外部输入长度/深度是否设上限（防 DoS）？</li><li><strong>依赖与 feature</strong>：新依赖是否必要、license 是否允许、是否启用 <code>default-features = false</code> 只选所需 feature、MSRV 是否匹配？未使用依赖是否清理（1.100 内置警告）？CI 是否跑最低 Rust 版本和 feature 组合？</li><li><strong>公开 API 兼容性</strong>：删除/改签名是否破坏 SemVer？公共枚举加变体是否已 <code>#[non_exhaustive]</code>？公开类型是否意外暴露第三方具体类型（如 <code>anyhow::Error</code> 暴露在库 API 中）？</li><li><strong>测试</strong>：是否只测了 happy path？边界（空、最大、重复、取消、超时、部分失败）和序列化兼容性有没有覆盖？doctest 是否真的运行？CI 是否 <code>--locked</code>、<code>fmt --check</code>、<code>clippy -D warnings</code>？</li></ul>
+</section>
+<section class="doc-section" id="selftest">
+<h2><span class="h2-num">14</span><span class="h2-title">自测：25 题检查是否真的捡回来了</span><a class="anchor" href="#selftest" aria-label="本节链接">#</a></h2>
+<p>先自己回答，再展开答案。答不出的题回到对应章节；能全部用自己的话讲清楚，基本可以开始写生产代码了。</p>
+<h3>A. 所有权、借用、2024 Edition</h3>
+<details class="qa"><summary><span class="qa-q">1. <code>let s = String::from("a"); let t = s; println!("{s}");</code> 为什么错？不改逻辑怎么修？</span></summary><div class="qa-body"><p><code>String</code> 没有 <code>Copy</code>，<code>let t = s;</code> 是移动，<code>s</code> 失效（E0382）。确实需要两份用 <code>let t = s.clone();</code>；只需读就改成 <code>let t = &amp;s;</code>，或把 <code>println!("{s}")</code> 挪到移动之前。</p></div></details>
+<details class="qa"><summary><span class="qa-q">2. <code>let mut v = vec![1]; let a = &amp;v[0]; v.push(2); println!("{a}");</code> 报什么？怎么改？</span></summary><div class="qa-body"><p>E0502：<code>a</code> 的共享借用持续到 <code>println!</code>，期间不能可变借用 <code>v</code>。把 <code>println!("{a}")</code> 移到 <code>v.push(2)</code> 之前（NLL 让借用在使用后结束），或拷贝 <code>let a = v[0];</code>。</p></div></details>
+<details class="qa"><summary><span class="qa-q">3. <code>fn f() -&gt; &amp;str { let s = String::from("x"); &amp;s }</code> 错在哪？两种修法。</span></summary><div class="qa-body"><p>E0515：<code>s</code> 在函数返回时被 drop，不能返回指向它的引用。改为返回 <code>String</code>；或让数据由调用方传入 <code>fn f(s: &amp;str) -&gt; &amp;str</code>；或返回 <code>&amp;'static str</code> 字面量。</p></div></details>
+<details class="qa"><summary><span class="qa-q">4. <code>T: 'static</code> 是否要求 <code>T</code> 放在静态内存里？<code>Vec&lt;String&gt;</code> 满足吗？</span></summary><div class="qa-body"><p>不要求。<code>T: 'static</code> 只表示 <code>T</code> 不含非 <code>'static</code> 借用。<code>Vec&lt;String&gt;</code>、<code>i32</code>、<code>String</code> 都满足；<code>&amp;'a str</code> 只有在 <code>'a = 'static</code> 时才满足。</p></div></details>
+<details class="qa"><summary><span class="qa-q">5. <code>let _ = guard;</code> 和 <code>let _guard = guard;</code> 有什么区别？</span></summary><div class="qa-body"><p><code>_</code> 不绑定值，值在该语句结束时立即 drop；<code>_guard</code> 绑定并在作用域结束时 drop。依赖 Drop 做清理（解锁、flush、回滚）时不能写 <code>let _ = ...</code>。</p></div></details>
+<details class="qa"><summary><span class="qa-q">6. 2024 Edition 中，下面代码行为有什么变化？<code>if let Some(v) = *lock.read().unwrap() { ... } else { *lock.write().unwrap() = Some(1); }</code></span></summary><div class="qa-body"><p>2024 中 <code>lock.read()</code> 产生的读锁临时值在进入 <code>else</code> 前就被丢弃，<code>else</code> 里可以安全获取写锁；2021 中它可能活到整个 <code>if let</code> 之后，导致写锁死锁。这也是 2024 收紧张时值作用域的原因。</p></div></details>
+<details class="qa"><summary><span class="qa-q">7. <code>fn indices(slice: &amp;[i32]) -&gt; impl Iterator&lt;Item = usize&gt; { 0..slice.len() }</code> 在 2024 中对调用方借用有什么影响？如何关闭这种捕获？</span></summary><div class="qa-body"><p>2024 默认让返回的 <code>impl Trait</code> 捕获所有输入生命周期，因此迭代器存活期间 <code>slice</code> 一直被不可变借用，调用方不能再可变借用原数据（E0502）。若返回类型实际不需要借用输入，写成 <code>-&gt; impl Iterator&lt;Item = usize&gt; + use&lt;&gt;</code>；有类型参数时必须全部列出（如 <code>use&lt;T&gt;</code>）。</p></div></details>
+<details class="qa"><summary><span class="qa-q">8. 2024 中 <code>let [x, mut y] = &amp;[(), ()];</code> 为什么报错？改成什么？</span></summary><div class="qa-body"><p>模式隐式解引用后默认绑定模式是 <code>ref</code>，此时不允许在绑定上写 <code>mut</code>（也不允许 <code>ref</code>/<code>ref mut</code> 或引用模式）。改成完全显式：<code>let &amp;[ref x, mut y] = &amp;[(), ()];</code>。</p></div></details>
+<h3>B. Trait、泛型与错误处理</h3>
+<details class="qa"><summary><span class="qa-q">9. 返回位置的 <code>impl Trait</code> 与 <code>Box&lt;dyn Trait&gt;</code> 的核心区别是什么？什么时候必须用 <code>Box&lt;dyn Trait&gt;</code>？</span></summary><div class="qa-body"><p><code>impl Trait</code> 返回一个具体但不透明的类型，静态分发、无额外堆分配，所有分支必须返回同一具体类型；<code>Box&lt;dyn Trait&gt;</code> 擦除类型，动态分发，可放不同具体类型。需要异构集合、递归类型、运行时选择实现，或 trait 不是 dyn 兼容时才需要 <code>Box&lt;dyn Trait&gt;</code>（或枚举）。</p></div></details>
+<details class="qa"><summary><span class="qa-q">10. 为什么 <code>trait Repo { async fn get(&amp;self); }</code> 不能直接拿来做 <code>Box&lt;dyn Repo&gt;</code>？在需要 <code>Send</code> future 时怎么办？</span></summary><div class="qa-body"><p>含 <code>async fn</code> 的 trait 产生 RPITIT，不是 dyn 兼容的；且返回 future 默认不保证 <code>Send</code>。dyn 兼容可用 <code>async-trait</code>（装箱成 <code>Pin&lt;Box&lt;dyn Future + Send + '_&gt;&gt;</code>）或手写返回装箱 future；需要泛型上下文中的 <code>Send</code> 可用 <code>trait_variant</code> 生成 <code>Send</code> 版本，或显式定义 <code>-&gt; impl Future&lt;Output = T&gt; + Send</code>。</p></div></details>
+<details class="qa"><summary><span class="qa-q">11. <code>?</code> 在 <code>Result&lt;T, E&gt;</code> 上做了什么转换？为什么库不应在公开 API 返回 <code>anyhow::Error</code>？</span></summary><div class="qa-body"><p><code>?</code> 对 <code>Err(e)</code> 执行 <code>return Err(From::from(e))</code>（提前返回），所以要求错误类型之间有 <code>From</code> 转换。<code>anyhow::Error</code> 是类型擦除的错误容器，调用方无法匹配具体错误类型做分支或重试；库应暴露具体错误枚举并实现 <code>std::error::Error</code>，应用层再用 <code>anyhow</code>/<code>eyre</code> 加语境。</p></div></details>
+<details class="qa"><summary><span class="qa-q">12. 什么情况下 <code>panic!</code> 是合适的？<code>unwrap()</code>/<code>expect()</code> 什么时候可接受？</span></summary><div class="qa-body"><p>panic 适合程序 bug、不变量被破坏、不可能状态（例如已检查过长度后的索引）以及测试/原型；不适合用户输入错误、IO/网络失败、文件缺失、解析失败等可恢复错误。<code>unwrap</code> 在测试/原型或前置条件已被代码证明时可用；生产代码更推荐 <code>expect("说明哪条不变量保证这里不会失败")</code>，可预期失败返回 <code>Result</code>。</p></div></details>
+<h3>C. 并发与 async</h3>
+<details class="qa"><summary><span class="qa-q">13. <code>async fn</code> 返回的 future 默认是 <code>Send</code> 吗？<code>tokio::spawn</code> 报 <code>future cannot be sent between threads safely</code> 时怎么查？</span></summary><div class="qa-body"><p>不默认保证；只有当 future 在每次 <code>.await</code> 期间持有的所有值都 <code>Send</code> 时它才 <code>Send</code>。查 <code>!Send</code> 的来源：<code>Rc</code>、<code>RefCell</code>/<code>Ref</code> guard、<code>std::sync::MutexGuard</code>、非 <code>Sync</code> 引用、<code>spawn</code> 未移入所有权的借用。用块作用域在 await 前释放，或改 <code>tokio::sync</code> 锁/<code>Arc</code>/<code>move</code> 数据，或改用 <code>spawn_local</code>。</p></div></details>
+<details class="qa"><summary><span class="qa-q">14. 为什么不应跨 <code>.await</code> 持有 <code>std::sync::Mutex</code> 的 guard？确实需要跨 await 持有时怎么办？</span></summary><div class="qa-body"><p><code>std::sync::MutexGuard</code> 不是 <code>Send</code>，会让包含它的 future 变成 <code>!Send</code>，无法 <code>tokio::spawn</code>；而且持锁等待 IO 会阻塞其他任务获取锁。方案：把锁作用域缩到 await 之前；需要跨 await 保护状态时用 <code>tokio::sync::Mutex</code>/<code>RwLock</code>（guard 是 <code>Send</code>）；或者把临界区放进 <code>spawn_blocking</code>/独立任务，通过消息传递结果。</p></div></details>
+<details class="qa"><summary><span class="qa-q">15. <code>tokio::select!</code> 的取消安全（cancel safety）是什么意思？举例说明。</span></summary><div class="qa-body"><p><code>select!</code>（以及 <code>timeout</code>）会 drop 未完成分支的 future；若该 future 在任意 <code>.await</code> 点被 drop 时只留下可恢复/一致的状态，就是取消安全的。<code>mpsc::Receiver::recv</code>、<code>sleep</code>、<code>oneshot::Receiver</code> 是常见安全例子；<code>read_exact</code>、<code>write_all</code> 等可能已经消费/写入了部分数据的操作通常不是，需查文档的 Cancel safety 小节或自己设计可恢复状态机。</p></div></details>
+<details class="qa"><summary><span class="qa-q">16. <code>AsyncFn(&amp;str) -&gt; usize</code> 这样的 bound 解决什么问题？它和 <code>F: Fn(&amp;str) -&gt; Fut</code> 写法的区别？</span></summary><div class="qa-body"><p><code>AsyncFn</code>/<code>AsyncFnMut</code>/<code>AsyncFnOnce</code>（1.85+）描述“调用后返回 future 的闭包/函数”，future 可以借用闭包捕获的值和参数，并正确表达高阶生命周期；普通 <code>Fn(&amp;str) -&gt; Fut</code> 配合 <code>for&lt;'a&gt;</code> 很难让 <code>Fut</code> 依赖参数生命周期，而 <code>|| async {}</code> 又不能让 future 借用闭包捕获。async 闭包 <code>async || {}</code> 直接实现 <code>AsyncFn*</code>。</p></div></details>
+<details class="qa"><summary><span class="qa-q">17. <code>Pin</code> 为什么存在？<code>Unpin</code> 与它是什么关系？<code>Box::pin</code> 和 <code>pin!</code> 做什么？</span></summary><div class="qa-body"><p><code>async</code> 生成的 future 可能自引用（跨 await 持有引用），移动它会令内部引用悬垂；<code>Pin</code> 类型级承诺“被指向的值在 drop 前不再移动”。<code>Unpin</code> 是 auto trait，表示该类型即使被 pin 也可以安全移动；绝大多数普通类型是 <code>Unpin</code>，<code>!Unpin</code> 类型（如多数 future、含 <code>PhantomPinned</code> 的类型）必须固定在堆上（<code>Box::pin</code>）或栈上（<code>pin!</code>）后才能轮询。Pin 的保证到 drop 开始/结束前，之后仍会调用析构。</p></div></details>
+<h3>D. Unsafe、FFI 与新版本</h3>
+<details class="qa"><summary><span class="qa-q">18. <code>unsafe</code> 块允许哪些操作？为什么 <code>unsafe fn</code> 内还要写 <code>unsafe {}</code>？</span></summary><div class="qa-body"><p>五类：解引用裸指针、调用 <code>unsafe fn</code>/外部函数、访问或修改 <code>static mut</code>、实现 <code>unsafe trait</code>、访问 union 字段。<code>unsafe</code> 块不关闭借用检查；2024 起 <code>unsafe_op_in_unsafe_fn</code> 默认警告，要求每个危险操作单独放在 <code>unsafe {}</code> 里并附 <code>SAFETY</code> 说明，以便审查，也避免把整个函数体默认视为 unsafe。</p></div></details>
+<details class="qa"><summary><span class="qa-q">19. <code>static mut N: u32 = 0;</code> 在 2024 中怎么改？为什么 <code>&amp;raw mut</code> 不是万能解？</span></summary><div class="qa-body"><p>2024 默认拒绝对 <code>static mut</code> 取引用（<code>&amp;N</code>/<code>&amp;mut N</code>）。首选改成 <code>AtomicU32</code>（或 <code>Mutex</code>/<code>OnceLock</code> 等同步容器）。单线程或已有外部同步保证时，可用 <code>unsafe { *(&amp;raw mut N) += 1 }</code> 获取裸指针再解引用；<code>&amp;raw mut</code> 只是避免生成引用，并不会提供同步，多线程无同步访问仍是数据竞争 UB。</p></div></details>
+<details class="qa"><summary><span class="qa-q">20. <code>MaybeUninit&lt;T&gt;</code> 什么时候可以调用 <code>assume_init</code>？<code>ManuallyDrop</code>/<code>mem::forget</code> 对 unsafe 代码意味着什么？</span></summary><div class="qa-body"><p>只有在 <code>T</code> 的所有字段/字节都已初始化且值对 <code>T</code> 合法（并且别名/所有权条件满足）时才能 <code>assume_init</code>；否则是 UB。<code>mem::forget</code> 是安全函数，所以 unsafe 代码必须假设析构器可能永不运行（泄漏安全）：不能用“Drop 一定会清理”来维持内存安全（例如 <code>Vec::set_len</code> 前必须保证即使 panic/泄漏也不 drop 未初始化元素）；<code>ManuallyDrop</code> 让我们显式控制 drop，忘记 drop 只会泄漏。</p></div></details>
+<details class="qa"><summary><span class="qa-q">21. 1.100 稳定的 <code>!</code> 是什么？<code>Infallible</code> 现在是什么？never type fallback 变化会影响旧 edition 吗？</span></summary><div class="qa-body"><p><code>!</code> 是从不返回的发散计算类型（<code>return</code>、<code>break</code>、<code>panic!</code>、<code>loop {}</code> 等），可强制转换为任意类型；<code>Result&lt;T, !&gt;</code> 只可能是 <code>Ok</code>，用来表达不可能失败的 <code>Result</code>。1.100 起 <code>Infallible</code> 是 <code>!</code> 的类型别名。fallback 规则从 <code>()</code> 改为 <code>!</code> 在 2024 Edition 已生效，1.100 把同样的变化应用到 2015/2018/2021，所以旧 edition 也可能出现新的类型推断错误（多数通过升级依赖、显式类型标注或 turbofish 解决）。</p></div></details>
+<details class="qa"><summary><span class="qa-q">22. <code>Allocator</code> 与 <code>GlobalAlloc</code> 有什么区别？<code>Vec&lt;T, A&gt;</code> 的默认分配器是什么？</span></summary><div class="qa-body"><p><code>GlobalAlloc</code> 配合 <code>#[global_allocator]</code> 替换整个程序的标准库分配器；1.100 稳定的 <code>Allocator</code>（<code>unsafe trait</code>）允许每个容器携带分配器（当前主要是 <code>Vec</code>、<code>Box</code>），支持 <code>allocate</code>/<code>deallocate</code>/<code>grow</code>/<code>shrink</code> 等操作；<code>Global</code> 是默认分配器，<code>System</code> 是系统分配器；<code>Vec&lt;T&gt;</code> 等价于 <code>Vec&lt;T, Global&gt;</code>。</p></div></details>
+<details class="qa"><summary><span class="qa-q">23. <code>Box::leak</code> 返回 <code>&amp;'static mut T</code>，之后能否 <code>Box::from_raw</code> 把它释放？官方建议是什么？</span></summary><div class="qa-body"><p>不是 UB，但自 1.99 起标准库文档<strong>不建议</strong>再做“泄漏后再重建 Box 释放”的往返，因为它与优化和自定义分配器的交互有隐患。需要长期借用又永不释放可保留 <code>leak</code>；需要手动转移/恢复所有权时用 <code>Box::into_raw</code>/<code>from_raw</code> 或 <code>Box::into_non_null</code>/<code>from_non_null</code>；不要用 <code>mem::forget</code> 来取消 <code>DropGuard</code>（用 <code>DropGuard::dismiss</code>）。</p></div></details>
+<details class="qa"><summary><span class="qa-q">24. Rust 的 <code>extern "C" fn</code> 被 C 调用时内部 panic 会怎样？怎么把错误传回 C？</span></summary><div class="qa-body"><p>Rust 1.81 起 panic 跨 <code>extern "C"</code> 边界会直接 abort（避免 unwind 穿过不兼容 ABI 的 UB），不能靠外层 C 代码恢复。如果需要返回错误码，在函数体内用 <code>std::panic::catch_unwind(AssertUnwindSafe(|| { ... }))</code> 捕获并映射成错误码，同时确保 FFI 函数本身不把 panic 泄漏出去。</p></div></details>
+<details class="qa"><summary><span class="qa-q">25. <code>cfg_select!</code> 是哪个版本稳定的？<code>let chains</code> 与 <code>if let</code> guard 的版本和 edition 要求分别是什么？现在最新稳定版和下一个版本是什么？</span></summary><div class="qa-body"><p><code>cfg_select!</code> 1.95 稳定，是标准库内置的编译期 <code>cfg</code> 分支选择宏，可替代不少 <code>cfg-if</code> 用法，支持 <code>_</code> 兜底。<code>let chains</code> 需要 2024 Edition（1.88 起，<code>if let ... &amp;&amp; ...</code>）；<code>match</code> 分支的 <code>if let</code> guard 1.95 稳定（guard 不参与穷尽性检查）。截至核验日 2026-12-19，最新稳定版是 1.100.1（2026-11-27）；1.101.0 计划 2026-12-24 发布，核验日仍是 beta；nightly 为 1.102.0。</p></div></details>
+</section>
+<section class="doc-section" id="patterns">
+<h2><span class="h2-num">16</span><span class="h2-title">match、if let、? 模式控制流专题</span><a class="anchor" href="#patterns" aria-label="本节链接">#</a></h2>
+<span class="version-tag">TRPL 第 6 / 9 / 18 章 · 基础语法 · 全版本稳定</span>
+<img src="pic/handbook-match-iflet-question.svg" alt="match、if let、let-else、? 的选型决策图" style="max-width:100%;height:auto;display:block;margin:10px auto">
+<p>本节把 <a href="https://kaisery.github.io/trpl-zh-cn/ch06-00-enums.html" target="_blank" rel="noopener noreferrer">TRPL 第 6 章枚举与模式匹配</a>、<a href="https://kaisery.github.io/trpl-zh-cn/ch09-00-error-handling.html" target="_blank" rel="noopener noreferrer">第 9 章错误处理</a> 与 <a href="https://kaisery.github.io/trpl-zh-cn/ch18-00-patterns.html" target="_blank" rel="noopener noreferrer">第 18 章模式</a> 中分散讲解的 <strong>match / if let / let-else / <code>?</code></strong> 集中对照。四者本质是同一套“模式匹配”能力的不同写法：</p>
+<div class="callout callout-note"><div class="callout-title"><span class="callout-tag">说明</span><span class="callout-heading">先记住一条主线</span></div><div class="callout-body"><p><code>match</code> 是完整的模式匹配控制流；<code>if let</code> 是它“只关心一种模式”的语法糖；<code>let-else</code> 把“不匹配就提前返回”变成一行；<code>?</code> 则把 <code>Result</code>/<code>Option</code> 的“成功解包、失败提前返回”模板化。原文对 <code>if let</code> 的定位是：“可以认为 <code>if let</code> 是 <code>match</code> 的一个语法糖，它当值匹配某一模式时执行代码而忽略所有其他值。”</p></div></div>
+<h3>16.1 match：完整的模式匹配控制流</h3>
+<p>对应原文：<a href="https://kaisery.github.io/trpl-zh-cn/ch06-02-match.html" target="_blank" rel="noopener noreferrer">match 控制流结构（示例 6-3 ~ 6-5）</a>。</p>
+<p>Rust 的 <code>match</code> 把一个值与一系列<strong>模式</strong>比较，执行第一个匹配的分支。模式的来源很广：字面值、变量、通配符、解构等（第 18 章全部列出）。原文用“硬币分类器”类比：硬币滑过不同孔径的轨道，掉进第一个合适的孔。</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">enum Coin { Penny, Nickel, Dime, Quarter }
+
+fn value_in_cents(coin: Coin) -&gt; u8 {
+    match coin {
+        Coin::Penny =&gt; 1,
+        Coin::Nickel =&gt; 5,
+        Coin::Dime    =&gt; 10,
+        Coin::Quarter =&gt; 25,
+    }
+}</code></pre></div>
+<p>三个必须先建立的认知：</p>
+<ol><li><strong>被匹配表达式可以是任意类型</strong>。<code>if</code> 要求条件是 <code>bool</code>；<code>match</code> 的被匹配值可以是枚举、数字、<code>Option</code>、<code>Result</code>、结构体……任何类型。</li><li><strong>match 是表达式</strong>。每个分支关联的代码是一个表达式，其结果就是整个 <code>match</code> 的返回值；分支代码多行时用 <code>{}</code>，块尾表达式作为该分支的值，块后逗号可省略。</li><li><strong>分支按顺序匹配</strong>，第一个匹配的分支执行后不再比较后续分支——所以通配分支必须放最后，否则后面的分支永远匹配不到（编译器会警告 unreachable pattern）。</li></ol>
+<h4>绑定值的模式：从枚举变体里取出数据</h4>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">#[derive(Debug)]
+enum UsState { Alabama, Alaska }
+enum Coin { Penny, Nickel, Dime, Quarter(UsState) }
+
+fn value_in_cents(coin: Coin) -&gt; u8 {
+    match coin {
+        Coin::Penny   =&gt; 1,
+        Coin::Nickel  =&gt; 5,
+        Coin::Dime    =&gt; 10,
+        Coin::Quarter(state) =&gt; {          // state 绑定到变体内部的值
+            println!("State quarter from {state:?}!");
+            25
+        }
+    }
+}</code></pre></div>
+<p>这是 Rust 代码里最常见的形态：<strong>match 一个枚举 → 把内部值绑定到变量 → 按值处理</strong>。</p>
+<h4>匹配 <code>Option&lt;T&gt;</code>：把“空”变成显式分支</h4>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn plus_one(x: Option&lt;i32&gt;) -&gt; Option&lt;i32&gt; {
+    match x {
+        None    =&gt; None,
+        Some(i) =&gt; Some(i + 1),   // i 绑定 Some 里的值
+    }
+}</code></pre></div>
+<h4>穷尽性：编译期挡住“忘了处理 None”</h4>
+<p>原文强调 <code>match</code> 必须是<strong>穷尽的（exhaustive）</strong>。漏掉 <code>None</code> 时：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn plus_one_bad(x: Option&lt;i32&gt;) -&gt; Option&lt;i32&gt; {
+    match x {
+        Some(i) =&gt; Some(i + 1),
+    }
+}
+// error[E0004]: non-exhaustive patterns: `None` not covered</code></pre></div>
+<p>Rust 不只报“没覆盖”，还能指出<strong>具体漏了哪个模式</strong>。原文的评价是：这让我们“免于假设拥有一个实际上为空的值，从而使那个价值亿万的错误（null）不可能发生”。</p>
+<h4>通配模式 <code>other</code>、<code>_</code> 与 <code>()</code></h4>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let dice_roll = 9;
+match dice_roll {
+    3 =&gt; add_fancy_hat(),
+    7 =&gt; remove_fancy_hat(),
+    other =&gt; move_player(other),   // 捕获其余值并使用
+}</code></pre></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">match dice_roll {
+    3 =&gt; add_fancy_hat(),
+    7 =&gt; remove_fancy_hat(),
+    _ =&gt; reroll(),                 // 匹配任意值但不绑定
+}</code></pre></div>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">match dice_roll {
+    3 =&gt; add_fancy_hat(),
+    7 =&gt; remove_fancy_hat(),
+    _ =&gt; (),                       // 单元值：其余情况什么都不做
+}</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>兜底写法</th><th>含义</th><th>何时用</th></tr></thead><tbody><tr><td><code>other =&gt; f(other)</code></td><td>匹配并<strong>绑定</strong>其余值</td><td>需要用到那个值（如 <code>move_player(other)</code>）</td></tr><tr><td><code>_ =&gt; f()</code></td><td>匹配但<strong>不绑定</strong></td><td>其余值用不上，但要执行动作（如 <code>reroll()</code>）</td></tr><tr><td><code>_ =&gt; ()</code></td><td>匹配且什么都不做</td><td>明确表示其余情况忽略</td></tr></tbody></table></div>
+<div class="callout callout-warn"><div class="callout-title"><span class="callout-tag">注意</span><span class="callout-heading"><code>_</code> 与 <code>_name</code> 不同：<code>_</code> 不绑定、<code>_name</code> 会移动所有权</span></div><div class="callout-body"><p><a href="https://kaisery.github.io/trpl-zh-cn/ch18-03-pattern-syntax.html" target="_blank" rel="noopener noreferrer">第 18 章原文示例</a>里，<code>if let Some(_s) = s</code> 会把 <code>String</code> 移动进 <code>_s</code>，之后再 <code>println!("{s:?}")</code> 报 E0382；改成 <code>if let Some(_) = s</code> 则不绑定、<code>s</code> 仍可用。<code>_</code> 是真正的“不拿走”，<code>_s</code> 只是“不警告但未使用”。</p></div></div>
+<h3>16.2 从 match 改进为 if let：省掉样板代码</h3>
+<p>对应原文：<a href="https://kaisery.github.io/trpl-zh-cn/ch06-03-if-let.html" target="_blank" rel="noopener noreferrer">if let 和 let else 简洁控制流（示例 6-6 ~ 6-9）</a>。</p>
+<p>场景：只关心一个模式，其余情况什么都不做。用 <code>match</code> 得给穷尽性补一个 <code>_ =&gt; ()</code>：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// 冗长版：为了穷尽性补上 _ =&gt; ()
+let config_max = Some(3u8);
+match config_max {
+    Some(max) =&gt; println!("The maximum is configured to be {max}"),
+    _ =&gt; (),
+}
+
+// 简洁版：if let 等价于上面
+if let Some(max) = config_max {
+    println!("The maximum is configured to be {max}");
+}</code></pre></div>
+<p><code>if let</code> 后面是“一个模式 + 一个表达式”，工作方式与 <code>match</code> 相同：表达式对应被匹配值，模式对应第一个分支。原文明确权衡：<strong>更少输入、更少缩进、更少样板，但失去穷尽性检查</strong>——编译器不再提醒你漏掉了其他变体。</p>
+<h4>if let 带 else：把 <code>_</code> 分支写成 else 块</h4>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// match 版
+let mut count = 0;
+match coin {
+    Coin::Quarter(state) =&gt; println!("State quarter from {state:?}!"),
+    _ =&gt; count += 1,
+}
+
+// if let + else 版：行为相同
+let mut count = 0;
+if let Coin::Quarter(state) = coin {
+    println!("State quarter from {state:?}!");
+} else {
+    count += 1;
+}</code></pre></div>
+<h4>嵌套 if let 的问题：两条控制流缠绕</h4>
+<p>原文示例 6-7 在 <code>if let Coin::Quarter(state)</code> 里再嵌套一层 <code>if state.existed_in(1900)</code>，返回 <code>Some(...)</code>，<code>else</code> 返回 <code>None</code>。原文评价：“如果完成的工作更为复杂，则可能难以追踪顶层分支是如何关联的。”</p>
+<h4>let-else：让主流程保持在“愉快路径”</h4>
+<p>先把 <code>if let</code> 改写成“产生一个值或提前返回”（示例 6-8）：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let state = if let Coin::Quarter(state) = coin {
+    state
+} else {
+    return None;
+};</code></pre></div>
+<p>再用 <code>let-else</code> 一行表达（示例 6-9）：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">let Coin::Quarter(state) = coin else {
+    return None;
+};
+// 从这里开始 state 已在作用域内，主流程继续向下</code></pre></div>
+<p>规则：模式匹配成功 → 把绑定值交给<strong>外层作用域</strong>；不匹配 → 执行 <code>else</code> 块，它必须<strong>从函数返回</strong>（或发散）。原文说这能“让函数主体沿着愉快路径继续向下，而不必像 <code>if let</code> 那样让两个分支具有明显不同的控制流”。</p>
+<div class="table-wrap"><table><thead><tr><th>写法</th><th>匹配成功</th><th>不匹配</th><th>穷尽性</th><th>适用</th></tr></thead><tbody><tr><td><code>match</code></td><td>执行对应分支</td><td>执行其他分支</td><td><strong>强制</strong></td><td>多个分支、要覆盖全部情况</td></tr><tr><td><code>if let</code></td><td>执行 if 块</td><td>忽略或走 <code>else</code></td><td>无</td><td>只关心一个模式</td></tr><tr><td><code>let-else</code></td><td>绑定值到外层</td><td><strong>必须提前返回</strong></td><td>无（但失败即退出）</td><td>提前取内部值，主流程不缩进</td></tr></tbody></table></div>
+<div class="callout callout-tip"><div class="callout-title"><span class="callout-tag">技巧</span><span class="callout-heading">选择建议（原文原意）</span></div><div class="callout-body"><p>“当枚举值包含数据时，你可以根据需要处理多少情况来选择使用 <code>match</code> 或 <code>if let</code>。”需要覆盖所有变体 → <code>match</code>；只关心一种且其余无所谓 → <code>if let</code>；其余情况属于“不该走到这里” → <code>let-else</code> 提前返回。</p></div></div>
+<h3>16.3 <code>?</code> 运算符：把错误传播模板化</h3>
+<p>对应原文：<a href="https://kaisery.github.io/trpl-zh-cn/ch09-02-recoverable-errors-with-result.html" target="_blank" rel="noopener noreferrer">用 Result 处理可恢复的错误（示例 9-6 ~ 9-12）</a>。</p>
+<h4>一个函数的四个演进版本（原文的 read_username_from_file）</h4>
+<p><strong>版本 1：纯 <code>match</code> 手动传播</strong>——<code>Ok</code> 取值，<code>Err</code> 用 <code>return Err(e)</code> 提前返回：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::fs::File;
+use std::io::{self, Read};
+
+fn read_username_from_file() -&gt; Result&lt;String, io::Error&gt; {
+    let username_file_result = File::open("hello.txt");
+    let mut username_file = match username_file_result {
+        Ok(file) =&gt; file,
+        Err(e) =&gt; return Err(e),          // 提前返回错误
+    };
+    let mut username = String::new();
+    match username_file.read_to_string(&amp;mut username) {
+        Ok(_) =&gt; Ok(username),
+        Err(e) =&gt; Err(e),                 // 函数最后一个表达式
+    }
+}</code></pre></div>
+<p><strong>版本 2：用 <code>?</code></strong>——原文定义：“如果 <code>Result</code> 的值是 <code>Ok</code>，这个表达式就会返回 <code>Ok</code> 中的值，程序继续执行；如果值是 <code>Err</code>，<code>Err</code> 就会像使用了 <code>return</code> 关键字一样，作为整个函数的返回值提前返回。”</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn read_username_from_file() -&gt; Result&lt;String, io::Error&gt; {
+    let mut username_file = File::open("hello.txt")?;   // Ok 解包 / Err 返回
+    let mut username = String::new();
+    username_file.read_to_string(&amp;mut username)?;
+    Ok(username)
+}</code></pre></div>
+<p><strong>版本 3：<code>?</code> 之后链式调用</strong>——省掉中间变量：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn read_username_from_file() -&gt; Result&lt;String, io::Error&gt; {
+    let mut username = String::new();
+    File::open("hello.txt")?.read_to_string(&amp;mut username)?;
+    Ok(username)
+}</code></pre></div>
+<p><strong>版本 4：直接用标准库封装</strong>——原文说这样“没有展示错误处理的机会”，但工程中最简洁：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn read_username_from_file() -&gt; Result&lt;String, io::Error&gt; {
+    fs::read_to_string("hello.txt")
+}</code></pre></div>
+<h4><code>?</code> 与 <code>From</code>：自动转换错误类型</h4>
+<p>这是 <code>?</code> 相比手写 <code>match</code> 的<strong>额外能力</strong>。原文：被 <code>?</code> 作用的错误值会经过 <code>From::from</code>，“接收到的错误类型会被转换成当前函数返回类型里定义的错误类型”。于是函数内部多种错误来源可以用<strong>一个统一的错误枚举</strong>表示，无需手写转换代码：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">#[derive(Debug)]
+enum ConfigError { Io(std::io::Error), Parse(std::num::ParseIntError) }
+
+impl From&lt;std::io::Error&gt; for ConfigError {
+    fn from(e: std::io::Error) -&gt; Self { Self::Io(e) }
+}
+impl From&lt;std::num::ParseIntError&gt; for ConfigError {
+    fn from(e: std::num::ParseIntError) -&gt; Self { Self::Parse(e) }
+}
+
+fn port_from(path: &amp;str) -&gt; Result&lt;u16, ConfigError&gt; {
+    let text = std::fs::read_to_string(path)?;   // io::Error 自动转 ConfigError
+    let n: u32 = text.trim().parse()?;           // ParseIntError 自动转 ConfigError
+    Ok(n as u16)
+}</code></pre></div>
+<h4><code>?</code> 也能用于 <code>Option</code>，但不能混用</h4>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">fn last_char_of_first_line(text: &amp;str) -&gt; Option&lt;char&gt; {
+    text.lines().next()?.chars().last()   // next() 为 None 则提前返回 None
+}</code></pre></div>
+<p>规则（原文）：</p>
+<ul><li><code>?</code> 只能用于<strong>返回类型兼容</strong>的函数：返回 <code>Result</code> 的函数里对 <code>Result</code> 用，返回 <code>Option</code> 的函数里对 <code>Option</code> 用；</li><li><strong>不能混搭</strong>：<code>?</code> 不会自动把 <code>Result</code> 转成 <code>Option</code> 或反之；需要时用 <code>Result::ok()</code> / <code>Option::ok_or()</code> 显式转换；</li><li>在返回 <code>()</code> 的 <code>main</code> 里用 <code>?</code> 报错 E0277：<code>the ? operator can only be used in a function that returns Result or Option (or another type that implements FromResidual)</code>。</li></ul>
+<p>修复方式之一是让 <code>main</code> 返回 <code>Result&lt;(), Box&lt;dyn Error&gt;&gt;</code>：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">use std::error::Error;
+use std::fs::File;
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    let greeting_file = File::open("hello.txt")?;
+    Ok(())
+}</code></pre></div>
+<p><code>Box&lt;dyn Error&gt;</code> 是“任何类型的错误”的 trait 对象，因此多种错误来源的 <code>?</code> 都能通过。原文还提到：<code>main</code> 返回 <code>Ok(())</code> 以 0 退出，返回 <code>Err</code> 以非零退出；也可返回任何实现 <code>Termination</code> 的类型（如 <code>ExitCode</code>）。</p>
+<div class="callout callout-warn"><div class="callout-title"><span class="callout-tag">注意</span><span class="callout-heading"><code>?</code> 与 <code>match</code> 的关键差别不要忘</span></div><div class="callout-body"><p><code>?</code> 展开后等价于 match 的“成功解包 / 失败提前返回”，但多了一步 <code>From::from</code> 类型转换。所以写自定义错误类型时，记得为每种内部错误实现 <code>From</code>，否则 <code>?</code> 会报“无法转换”而不是“无法传播”。</p></div></div>
+<h3>16.4 模式语法速查：match / if let 的“模式”到底是什么</h3>
+<p>对应原文：<a href="https://kaisery.github.io/trpl-zh-cn/ch18-03-pattern-syntax.html" target="_blank" rel="noopener noreferrer">模式语法（第 18.3 节）</a>。下表是 <code>match</code> 分支与 <code>if let</code> 左侧可以写的全部常见形态。</p>
+<div class="table-wrap"><table><thead><tr><th>语法</th><th>写法示例</th><th>含义</th></tr></thead><tbody><tr><td>字面量</td><td><code>1 =&gt; ...</code></td><td>匹配具体值</td></tr><tr><td>变量</td><td><code>Some(y) =&gt; ...</code></td><td>匹配任意值并绑定；会遮蔽外层同名变量</td></tr><tr><td>通配符</td><td><code>_ =&gt; ...</code></td><td>匹配任意值但不绑定、不移动所有权</td></tr><tr><td>或模式</td><td><code>1 | 2 =&gt; ...</code></td><td>匹配任一模式</td></tr><tr><td>范围</td><td><code>1..=5 =&gt; ...</code>、<code>'a'..='j' =&gt; ...</code></td><td>闭区间，数字与 char 可用</td></tr><tr><td>解构结构体</td><td><code>let Point { x, y } = p;</code></td><td>按字段绑定；<code>{ x: 0, y }</code> 可同时测字面值并绑定</td></tr><tr><td>解构枚举</td><td><code>Message::ChangeColor(r, g, b) =&gt; ...</code></td><td>变体携带的数据逐一绑定</td></tr><tr><td>嵌套解构</td><td><code>Message::ChangeColor(Color::Hsv(h,s,v)) =&gt; ...</code></td><td>多层枚举/结构体一起拆</td></tr><tr><td>忽略部分值</td><td><code>(first, _, third, _, fifth) =&gt; ...</code></td><td>只取需要的元素</td></tr><tr><td>忽略剩余</td><td><code>Point { x, .. }</code>、<code>(first, .., last)</code></td><td><code>..</code> 忽略未列出的部分；一个元组模式里只能用一次</td></tr><tr><td>匹配守卫</td><td><code>Some(x) if x % 2 == 0 =&gt; ...</code></td><td>模式 + 额外条件都成立才匹配；<strong>只能用于 match，不能用于 if let / while let</strong></td></tr><tr><td><code>@</code> 绑定</td><td><code>id @ 3..=7 =&gt; ...</code></td><td>测范围的同时把原值绑定到变量</td></tr></tbody></table></div>
+<div class="callout callout-warn"><div class="callout-title"><span class="callout-tag">注意</span><span class="callout-heading">两个易踩点</span></div><div class="callout-body"><ul><li><strong>匹配守卫只属于 <code>match</code></strong>：<code>if let</code> / <code>while let</code> 不能写 <code>if</code> 守卫；守卫作用于整个 <code>|</code> 模式（<code>4 | 5 | 6 if y</code> 等价于 <code>(4 | 5 | 6) if y</code>，不是只作用于 <code>6</code>）。</li><li><strong><code>..</code> 必须无歧义</strong>：<code>(.., second, ..)</code> 编译报错 `<code>..</code> can only be used once per tuple pattern`。</li></ul></div></div>
+<h3>16.5 三种写法的逐项对比（一看就懂）</h3>
+<p>同一个“取配置端口”需求，三种写法并列：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Rust</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-rust">// A. match：穷尽、分支完整
+fn port_match(x: Option&lt;i32&gt;) -&gt; Option&lt;i32&gt; {
+    match x {
+        Some(p) if (0..=65535).contains(&amp;p) =&gt; Some(p),
+        Some(_) =&gt; None,   // 超范围
+        None    =&gt; None,   // 没配置
+    }
+}
+
+// B. if let：只关心有值的分支
+fn port_iflet(x: Option&lt;i32&gt;) -&gt; Option&lt;i32&gt; {
+    if let Some(p) = x {
+        if (0..=65535).contains(&amp;p) { return Some(p); }
+    }
+    None
+}
+
+// C. let-else：先取出值，主流程愉快路径
+fn port_let_else(x: Option&lt;i32&gt;) -&gt; Option&lt;i32&gt; {
+    let Some(p) = x else { return None; };
+    (0..=65535).contains(&amp;p).then_some(p)
+}
+
+// D. ?：在返回 Option 的函数里传播“没有值”
+fn port_question(x: Option&lt;i32&gt;) -&gt; Option&lt;i32&gt; {
+    let p = x?;            // None 直接返回 None
+    (0..=65535).contains(&amp;p).then_some(p)
+}</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th><code>match</code></th><th><code>if let</code></th><th><code>let-else</code></th><th><code>?</code></th></tr></thead><tbody><tr><td>本质</td><td>完整模式匹配</td><td><code>match</code> 的语法糖</td><td>不匹配即早退</td><td><code>Result</code>/<code>Option</code> 传播模板</td></tr><tr><td>覆盖情况数</td><td>任意多，强制穷尽</td><td>通常 1 种（可加 else）</td><td>1 种</td><td>成功/失败 2 种</td></tr><tr><td>漏掉情况时</td><td><strong>编译报错 E0004</strong></td><td>静默忽略</td><td>必须返回（静默退出）</td><td>由函数返回类型决定</td></tr><tr><td>绑定值作用域</td><td>分支块内</td><td>if 块内</td><td><strong>外层作用域</strong></td><td>当前函数后续</td></tr><tr><td>会做 <code>From</code> 转换</td><td>否</td><td>否</td><td>否</td><td><strong>是</strong></td></tr><tr><td>典型场景</td><td>枚举全分支、<code>Option</code> 双分支</td><td>只处理一种变体、计数</td><td>取内部值后继续主流程</td><td>错误/空值逐层上抛</td></tr></tbody></table></div>
+<h3>16.6 原文链接与配套代码</h3>
+<div class="table-wrap"><table><thead><tr><th>主题</th><th>TRPL 中文版链接</th><th>对应示例</th></tr></thead><tbody><tr><td>match 控制流</td><td><a href="https://kaisery.github.io/trpl-zh-cn/ch06-02-match.html" target="_blank" rel="noopener noreferrer">ch06-02-match</a></td><td>示例 6-3 ~ 6-5：硬币分类、绑定值、匹配 Option、穷尽性、通配</td></tr><tr><td>if let / let-else</td><td><a href="https://kaisery.github.io/trpl-zh-cn/ch06-03-if-let.html" target="_blank" rel="noopener noreferrer">ch06-03-if-let</a></td><td>示例 6-6 ~ 6-9：省略 <code>_ =&gt; ()</code>、else、愉快路径</td></tr><tr><td>Result 与 <code>?</code></td><td><a href="https://kaisery.github.io/trpl-zh-cn/ch09-02-recoverable-errors-with-result.html" target="_blank" rel="noopener noreferrer">ch09-02-recoverable-errors-with-result</a></td><td>示例 9-6 ~ 9-12：match 传播 → <code>?</code> → 链式 → main 返回 Result</td></tr><tr><td>模式语法全集</td><td><a href="https://kaisery.github.io/trpl-zh-cn/ch18-03-pattern-syntax.html" target="_blank" rel="noopener noreferrer">ch18-03-pattern-syntax</a></td><td>字面量、`</td><td><code>、</code>..=<code>、解构、</code>..<code>、守卫、</code>@`</td></tr><tr><td>模式出现的位置</td><td><a href="https://kaisery.github.io/trpl-zh-cn/ch18-01-all-the-places-for-patterns.html" target="_blank" rel="noopener noreferrer">ch18-01-all-the-places-for-patterns</a></td><td>match、if let、while let、for、let、函数参数</td></tr><tr><td>穷尽性与可反驳性</td><td><a href="https://kaisery.github.io/trpl-zh-cn/ch18-02-refutability.html" target="_blank" rel="noopener noreferrer">ch18-02-refutability</a></td><td>可反驳 / 不可反驳模式</td></tr></tbody></table></div>
+<p>可运行代码见重学工程 <code>D:/code/workspace/rust-relearn</code>：</p>
+<div class="codeblock"><div class="code-head"><span class="code-lang">Bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre tabindex="0"><code class="language-bash">cargo run --bin tour -- 06      # 枚举与模式：match / 守卫 / @ / 或模式
+cargo run --bin tour -- 09      # 错误处理：? 传播与错误链
+cargo test --doc                # 含 compile_fail 示例，验证穷尽性等报错</code></pre></div>
+</section>
+<section class="doc-section" id="sources">
+<h2><span class="h2-num">15</span><span class="h2-title">资料、核验说明与更新方法</span><a class="anchor" href="#sources" aria-label="本节链接">#</a></h2>
+<h3>15.1 本手册依据的官方入口</h3>
+<div class="table-wrap"><table><thead><tr><th>主题</th><th>入口</th></tr></thead><tbody><tr><td>各版本发布公告</td><td><a href="https://blog.rust-lang.org/" target="_blank" rel="noopener noreferrer">Rust Blog</a> 与 <a href="https://blog.rust-lang.org/releases/" target="_blank" rel="noopener noreferrer">Rust Releases 目录</a></td></tr><tr><td>逐版本细节与兼容性说明</td><td><a href="https://doc.rust-lang.org/stable/releases.html" target="_blank" rel="noopener noreferrer">Rust Release Notes</a>（可切换到各版本，如 <code>/1.100.1/</code>）</td></tr><tr><td>2024 Edition 全部变化</td><td><a href="https://doc.rust-lang.org/edition-guide/rust-2024/index.html" target="_blank" rel="noopener noreferrer">The Rust Edition Guide: Rust 2024</a></td></tr><tr><td>Cargo lint 与配置</td><td><a href="https://doc.rust-lang.org/cargo/reference/lints.html" target="_blank" rel="noopener noreferrer">Cargo Lints</a>、<a href="https://doc.rust-lang.org/cargo/reference/config.html#buildwarnings" target="_blank" rel="noopener noreferrer">Cargo Config: build.warnings</a></td></tr><tr><td>标准库 API</td><td><a href="https://doc.rust-lang.org/std/" target="_blank" rel="noopener noreferrer">std docs</a>（<code>DropGuard</code>、<code>Allocator</code>、<code>cfg_select!</code>、<code>NumBuffer</code>、<code>MaybeUninit</code>、<code>Pin</code> 等）</td></tr><tr><td>版本日历与 beta/nightly 计划</td><td><a href="https://releases.rs/" target="_blank" rel="noopener noreferrer">releases.rs</a></td></tr><tr><td>基础教材（你学过的）</td><td><a href="https://kaisery.github.io/trpl-zh-cn/" target="_blank" rel="noopener noreferrer">The Rust Programming Language 中文版</a>、<a href="https://nomicon.purewhite.io/" target="_blank" rel="noopener noreferrer">The Rustonomicon 中文版</a></td></tr><tr><td>英文进阶</td><td><a href="https://doc.rust-lang.org/nomicon/" target="_blank" rel="noopener noreferrer">The Rustonomicon</a>、<a href="https://doc.rust-lang.org/reference/" target="_blank" rel="noopener noreferrer">The Rust Reference</a>、<a href="https://doc.rust-lang.org/unstable-book/" target="_blank" rel="noopener noreferrer">The Unstable Book</a></td></tr></tbody></table></div>
+<h3>15.2 核验说明</h3>
+<ul><li><strong>时间点</strong>：所有版本号、发布日期与“稳定/未稳定”判断核验于 <strong>2026-12-19</strong>。当时 stable = 1.100.1（2026-11-27），beta = 1.101.0（计划 2026-12-24 稳定），nightly = 1.102.0。1.101 的内容仍可能变化，发布前不要写进依赖基线。</li><li><strong>验证方式</strong>：本手册中不依赖 1.95+ 新 API 的若干完整示例（所有权、<code>RefCell</code>、<code>LazyLock</code>、<code>get_disjoint_mut</code>、<code>array_windows</code>、async 闭包、<code>Pin</code> 递归 future、<code>MaybeUninit</code>、2024 RPIT 行为、C 字符串 FFI 声明等）已在本机 <code>rustc 1.94.0</code>（edition 2024）上编译并通过运行时断言。标注 <strong>1.95+ / 1.98+ / 1.99+ / 1.100+</strong> 的 API 依据官方发布说明与标准库文档整理，截至核验日<strong>尚未</strong>在本机 1.94 工具链上编译；升级到 1.100.1 后建议用 <code>cargo test</code> 或小示例验证。</li><li><strong>已知限制</strong>：<code>tokio</code>、<code>thiserror</code>、<code>anyhow</code>、<code>trait_variant</code>、<code>async-trait</code>、<code>criterion</code>、<code>rayon</code> 等第三方 crate 的示例仅用于说明惯用法，未锁定具体版本；使用前按 <code>cargo add</code> 后的版本文档为准。第三方 crate 不在 Rust 发布说明的稳定性承诺内。</li><li><strong>易变事实</strong>：工具链最新版本、目标平台 tier、Cargo 行为与标准库稳定项都会随每 6 周一次的发布更新。写长期项目时，把“最新版本”落到项目的 <code>rust-toolchain.toml</code> / <code>rust-version</code> / CI 矩阵中，而不是写死在文档里。</li></ul>
+<h3>15.3 以后怎么保持不生疏</h3>
+<ol><li><strong>每个发布周期看一次发布公告</strong>：读 “What's in 1.xx stable” 与 “Compatibility Notes”，只关注和你项目相关的语言/库/Cargo 条目；其余扫标题即可。</li><li><strong>本地固定工具链，按需升级</strong>：<code>rustup show</code>、<code>rust-toolchain.toml</code>；升级前读公告并跑 <code>cargo test --workspace --all-features</code>，不要自动追 nightly（除非需要某个特性且有 CI 兜底）。</li><li><strong>写小工具时反刍</strong>：每个小工具刻意用上一两个新学到的惯用法（<code>let else</code>、<code>Cow</code>、<code>entry</code>、<code>thiserror</code>+<code>anyhow</code>、<code>thread::scope</code>/<code>rayon</code>、<code>async</code> 闭包），比反复读文档有效。</li><li><strong>让编译器当助教</strong>：<code>cargo clippy -- -W clippy::pedantic</code> 先看再挑；<code>cargo doc --open</code> 读标准库 trait 的 “Implementors” 与 “Required Methods” 比背 API 有用；遇到 borrow 报错先画生命周期/所有权图而不是搜“怎么让编译器闭嘴”。</li><li><strong>unsafe 代码慢就是快</strong>：每个 <code>unsafe</code> 块写 <code>SAFETY</code>，加 Miri 测试；<code>unsafe_op_in_unsafe_fn</code> 保持 deny；新 unsafe 项目先读 Nomicon 的 “Meet Safe and Unsafe” 与 “Data Layout” 章节再看 “Unchecked Uninitialized Memory” 与 “Exception Safety”。</li></ol>
+<hr>
+<p>&gt; <strong>最后更新</strong>：2026-12-20 · 基于 Rust 1.100.1 稳定版与 1.101.0 beta 状态 · 新增第 16 节 match / if let / <code>?</code> 模式控制流专题 · 供个人复习使用，请以官方文档为最终依据。</p>
+</section>
+
+    <footer class="colophon" id="colophon">
+      <div>生成于 <strong>2026-12-19</strong> · 单文件离线可用 · 可打印为 PDF</div>
+      <div>事实基准：Rust 1.100.1 stable / 1.101.0 beta · 来源：Rust 官方博客、Release Notes、Edition Guide、std docs、releases.rs</div>
+    </footer>
+  </main>
+</div>
+
+<button id="backToTop" type="button" title="回到顶部" aria-label="回到顶部">↑</button>
+
+<script>
+(function () {
+  'use strict';
+
+  var docEl = document.documentElement;
+  var themeBtn = document.getElementById('themeToggle');
+  var printBtn = document.getElementById('printBtn');
+  var progressBar = document.getElementById('progressBar');
+  var backToTop = document.getElementById('backToTop');
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.doc-section'));
+
+  function updateThemeLabel() {
+    if (!themeBtn) return;
+    var dark = docEl.getAttribute('data-theme') === 'dark';
+    var text = dark ? '切换到浅色主题' : '切换到深色主题';
+    themeBtn.setAttribute('aria-label', text);
+    themeBtn.setAttribute('title', text);
+  }
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var dark = docEl.getAttribute('data-theme') === 'dark';
+      if (dark) {
+        docEl.removeAttribute('data-theme');
+      } else {
+        docEl.setAttribute('data-theme', 'dark');
+      }
+      try { localStorage.setItem('rust-handbook-theme', dark ? 'light' : 'dark'); } catch (e) {}
+      updateThemeLabel();
+    });
+  }
+  updateThemeLabel();
+
+  if (printBtn) {
+    printBtn.addEventListener('click', function () { window.print(); });
+  }
+
+  function setActive(id) {
+    tocLinks.forEach(function (link) {
+      var match = link.getAttribute('href') === '#' + id;
+      link.classList.toggle('active', match);
+      if (match) {
+        link.setAttribute('aria-current', 'true');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  var ticking = false;
+  function updateOnScroll() {
+    ticking = false;
+    var y = window.scrollY || docEl.scrollTop || 0;
+    var h = docEl.scrollHeight - docEl.clientHeight;
+    if (progressBar) {
+      var pct = h > 0 ? Math.min(100, Math.max(0, (y / h) * 100)) : 0;
+      progressBar.style.width = pct.toFixed(2) + '%';
+    }
+    if (backToTop) {
+      backToTop.classList.toggle('show', y > 700);
+    }
+    if (sections.length) {
+      var current = sections[0].id;
+      var threshold = y + Math.min(180, window.innerHeight * 0.25);
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].offsetTop <= threshold) {
+          current = sections[i].id;
+        } else {
+          break;
+        }
+      }
+      if ((y + window.innerHeight) >= docEl.scrollHeight - 4) {
+        current = sections[sections.length - 1].id;
+      }
+      setActive(current);
+    }
+  }
+  function requestUpdate() {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(updateOnScroll);
+    }
+  }
+  window.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener('resize', requestUpdate);
+
+  if (backToTop) {
+    backToTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  tocLinks.forEach(function (link) {
+    link.addEventListener('click', function () {
+      var href = link.getAttribute('href') || '';
+      if (href.charAt(0) === '#') {
+        setActive(href.slice(1));
+      }
+    });
+  });
+
+  /* ---------- Copy code buttons ---------- */
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.copy-btn'), function (btn) {
+    btn.addEventListener('click', function () {
+      var block = btn.closest('.codeblock');
+      var codeEl = block ? block.querySelector('pre code') : null;
+      var text = codeEl ? codeEl.innerText : '';
+
+      function finish(ok) {
+        btn.textContent = ok ? '已复制' : '复制失败';
+        btn.classList.toggle('copied', ok);
+        window.setTimeout(function () {
+          btn.textContent = '复制';
+          btn.classList.remove('copied');
+        }, 1600);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          function () { finish(true); },
+          function () { finish(fallbackCopy(text)); }
+        );
+      } else {
+        finish(fallbackCopy(text));
+      }
+    });
+  });
+
+  /* ---------- Lightweight Rust syntax highlighting ---------- */
+  var RUST_KEYWORDS = {
+    as: 1, async: 1, await: 1, break: 1, const: 1, continue: 1, crate: 1, dyn: 1, else: 1,
+    enum: 1, extern: 1, fn: 1, for: 1, if: 1, impl: 1, in: 1, let: 1, loop: 1, match: 1,
+    mod: 1, move: 1, mut: 1, pub: 1, ref: 1, return: 1, self: 1, Self: 1, static: 1,
+    struct: 1, super: 1, trait: 1, type: 1, unsafe: 1, use: 1, where: 1, while: 1,
+    union: 1, macro_rules: 1
+  };
+
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function tokSpan(cls, text) {
+    return '<span class="tok-' + cls + '">' + escHtml(text) + '</span>';
+  }
+  function isIdentStart(c) {
+    return !!c && (/[A-Za-z_]/.test(c) || c.charCodeAt(0) > 127);
+  }
+  function isIdent(c) {
+    return !!c && (/[A-Za-z0-9_]/.test(c) || c.charCodeAt(0) > 127);
+  }
+
+  function rawStringEnd(src, i) {
+    var len = src.length;
+    var j = i;
+    var prefix = '';
+    while (j < len && (src.charAt(j) === 'b' || src.charAt(j) === 'r') && prefix.length < 2) {
+      prefix += src.charAt(j);
+      j++;
+    }
+    if (prefix !== 'r' && prefix !== 'br' && prefix !== 'rb') return -1;
+    var hashes = 0;
+    while (src.charAt(j) === '#') { hashes++; j++; }
+    if (src.charAt(j) !== '"') return -1;
+    var closing = '"' + new Array(hashes + 1).join('#');
+    var k = src.indexOf(closing, j + 1);
+    return k === -1 ? len : k + closing.length;
+  }
+
+  function highlightRust(codeEl) {
+    var src = codeEl.textContent;
+    var len = src.length;
+    var out = [];
+    var i = 0;
+
+    while (i < len) {
+      var c = src.charAt(i);
+
+      // line comment
+      if (c === '/' && src.charAt(i + 1) === '/') {
+        var j = src.indexOf('\n', i);
+        if (j === -1) j = len;
+        out.push(tokSpan('comment', src.slice(i, j)));
+        i = j;
+        continue;
+      }
+
+      // block comment, allowing nesting
+      if (c === '/' && src.charAt(i + 1) === '*') {
+        var depth = 1;
+        var k = i + 2;
+        while (k < len && depth > 0) {
+          if (src.charAt(k) === '/' && src.charAt(k + 1) === '*') { depth++; k += 2; }
+          else if (src.charAt(k) === '*' && src.charAt(k + 1) === '/') { depth--; k += 2; }
+          else k++;
+        }
+        out.push(tokSpan('comment', src.slice(i, k)));
+        i = k;
+        continue;
+      }
+
+      // raw / byte raw string
+      if (c === 'r' || c === 'b') {
+        var rawEnd = rawStringEnd(src, i);
+        if (rawEnd !== -1) {
+          out.push(tokSpan('string', src.slice(i, rawEnd)));
+          i = rawEnd;
+          continue;
+        }
+      }
+
+      // normal / byte / C string
+      if (c === '"' || ((c === 'b' || c === 'c') && src.charAt(i + 1) === '"')) {
+        var start = i;
+        var q = (c === '"') ? i : i + 1;
+        var m = q + 1;
+        while (m < len) {
+          if (src.charAt(m) === '\\') { m += 2; continue; }
+          if (src.charAt(m) === '"') { m++; break; }
+          m++;
+        }
+        if (m > len) m = len;
+        out.push(tokSpan('string', src.slice(start, m)));
+        i = m;
+        continue;
+      }
+
+      // char literal or lifetime
+      if (c === "'") {
+        if (src.charAt(i + 1) === '\\') {
+          var e = i + 2;
+          while (e < len && src.charAt(e) !== "'") e++;
+          if (e < len) {
+            out.push(tokSpan('string', src.slice(i, e + 1)));
+            i = e + 1;
+            continue;
+          }
+        } else if (src.charAt(i + 2) === "'") {
+          out.push(tokSpan('string', src.slice(i, i + 3)));
+          i += 3;
+          continue;
+        } else if (isIdentStart(src.charAt(i + 1))) {
+          var lt = i + 2;
+          while (lt < len && isIdent(src.charAt(lt))) lt++;
+          out.push(escHtml(src.slice(i, lt)));
+          i = lt;
+          continue;
+        }
+        out.push(escHtml(c));
+        i++;
+        continue;
+      }
+
+      // number
+      if (/[0-9]/.test(c)) {
+        var num = i + 1;
+        while (num < len && /[0-9A-Za-z_]/.test(src.charAt(num))) num++;
+        out.push(tokSpan('number', src.slice(i, num)));
+        i = num;
+        continue;
+      }
+
+      // identifier / keyword / macro / type
+      if (isIdentStart(c)) {
+        var id = i + 1;
+        while (id < len && isIdent(src.charAt(id))) id++;
+        var word = src.slice(i, id);
+        var cls = '';
+        if (RUST_KEYWORDS[word]) cls = 'keyword';
+        else if (word === 'true' || word === 'false') cls = 'atom';
+        else if (/^[A-Z]/.test(word)) cls = 'type';
+        else if (src.charAt(id) === '!') cls = 'macro';
+        out.push(cls ? tokSpan(cls, word) : escHtml(word));
+        i = id;
+        continue;
+      }
+
+      out.push(escHtml(c));
+      i++;
+    }
+    codeEl.innerHTML = out.join('');
+  }
+
+  /* Simple # comment highlighter for TOML code blocks */
+  function highlightHash(codeEl) {
+    var src = codeEl.textContent;
+    var len = src.length;
+    var out = [];
+    var i = 0;
+    while (i < len) {
+      var c = src.charAt(i);
+      if (c === '#') {
+        var j = src.indexOf('\n', i);
+        if (j === -1) j = len;
+        out.push(tokSpan('comment', src.slice(i, j)));
+        i = j;
+        continue;
+      }
+      if (c === '"' || c === "'") {
+        var q = c;
+        var k = i + 1;
+        while (k < len && src.charAt(k) !== q) {
+          if (src.charAt(k) === '\\' && q === '"' && k + 1 < len) k += 2;
+          else k++;
+        }
+        if (k < len) k++;
+        out.push(tokSpan('string', src.slice(i, k)));
+        i = k;
+        continue;
+      }
+      out.push(escHtml(c));
+      i++;
+    }
+    codeEl.innerHTML = out.join('');
+  }
+
+  try {
+    Array.prototype.forEach.call(document.querySelectorAll('code.language-rust'), highlightRust);
+    Array.prototype.forEach.call(document.querySelectorAll('code.language-toml'), highlightHash);
+  } catch (e) {
+    // If highlighting fails for any reason, keep the original plain code untouched.
+  }
+
+  /* Print: expand all Q&A answers, then restore afterwards */
+  var qaNodes = Array.prototype.slice.call(document.querySelectorAll('details.qa'));
+  var printOpened = [];
+  window.addEventListener('beforeprint', function () {
+    printOpened = [];
+    qaNodes.forEach(function (d) { if (d.open) printOpened.push(d); d.open = true; });
+  });
+  window.addEventListener('afterprint', function () {
+    qaNodes.forEach(function (d) { d.open = printOpened.indexOf(d) !== -1; });
+  });
+
+  updateOnScroll();
+})();
+</script>
+</body>
+</html>
