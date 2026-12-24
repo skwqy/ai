@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指标来源的五种形态：七问定位法逐项拆解</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:#fff;color:#14181f;font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  .shell{max-width:1700px;margin:0 auto;padding:0 34px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:44px}
+  .page{min-width:0;padding:60px 0 120px}
+  /* 常驻大纲（宽屏） */
+  .outline{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:64px 0 40px;font-size:13px;scrollbar-width:thin}
+  .outline::-webkit-scrollbar{width:6px}
+  .outline::-webkit-scrollbar-thumb{background:#e6e8eb;border-radius:3px}
+  .outline-title{font-size:11px;letter-spacing:.16em;color:#9aa1ab;margin-bottom:12px}
+  .outline ol{list-style:none;margin:0;padding:0;border-left:1px solid #e6e8eb}
+  .outline li{margin:0}
+  .outline .lvl1+.lvl1{margin-top:4px}
+  .outline a{display:block;margin-left:-1px;padding:5px 8px 5px 13px;border-left:2px solid transparent;color:#6b7280;text-decoration:none;line-height:1.5;transition:color .15s,border-color .15s}
+  .outline a:hover{color:#1a5fb4}
+  .outline .lvl1 a{font-size:13px;color:#454d59}
+  .outline .lvl1 .o-num{color:#a8aeb8;font-variant-numeric:tabular-nums;margin-right:7px;font-size:12px}
+  .outline .lvl2 a{font-size:12.5px;padding-left:28px;color:#737b86;padding-top:3px;padding-bottom:3px}
+  .outline a.active{color:#1a5fb4;border-left-color:#1a5fb4;font-weight:500}
+  .outline .lvl1 a.active .o-num{color:#7fa8db}
+  .kicker{font-size:12px;letter-spacing:.14em;color:#8b949e;text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:30px;line-height:1.3;margin:0 0 14px;font-weight:600;letter-spacing:-.01em}
+  .lede{font-size:16px;color:#4b5563;margin:0 0 18px;max-width:960px}
+  .meta{font-size:13px;color:#8b949e;padding-bottom:22px;border-bottom:1px solid #e6e8eb}
+  .meta b{color:#4b5563;font-weight:500}
+  .toc{background:#f7f8fa;border:1px solid #e6e8eb;border-radius:12px;padding:18px 24px;margin:32px 0 8px}
+  .toc-title{font-size:12px;letter-spacing:.1em;color:#8b949e;margin-bottom:10px}
+  .toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+  .toc li{margin:4px 0;font-size:14px;break-inside:avoid}
+  .toc a{color:#1a5fb4;text-decoration:none}
+  .toc a:hover{text-decoration:underline}
+  h2{font-size:22px;margin:62px 0 18px;padding-bottom:10px;border-bottom:1px solid #e6e8eb;font-weight:600;scroll-margin-top:28px}
+  h2 .num{color:#b0b6bf;font-weight:500;margin-right:10px;font-variant-numeric:tabular-nums}
+  h3{font-size:16.5px;margin:36px 0 12px;font-weight:600;scroll-margin-top:28px}
+  h4{font-size:14.5px;margin:26px 0 10px;font-weight:600;color:#374151}
+  p{margin:0 0 16px;max-width:1020px}
+  ul,ol{margin:0 0 16px;padding-left:24px;max-width:1020px}
+  li{margin:6px 0}
+  strong{font-weight:600}
+  code{font-family:ui-monospace,SFMono-Regular,"JetBrains Mono",Consolas,monospace;font-size:.88em;background:#f2f4f6;padding:1px 5px;border-radius:4px;color:#0f172a}
+  pre{background:#f7f8fa;border:1px solid #e6e8eb;border-radius:10px;padding:15px 18px;overflow-x:auto;margin:20px 0}
+  pre code{background:none;padding:0;font-size:12.8px;line-height:1.72;color:#1f2937}
+  table{width:100%;border-collapse:collapse;margin:22px 0;font-size:13.5px}
+  th{background:#f7f8fa;text-align:left;font-weight:600;font-size:12.5px;color:#4b5563;padding:10px 13px;border:1px solid #e6e8eb;vertical-align:bottom}
+  td{padding:10px 13px;border:1px solid #eceef1;vertical-align:top;line-height:1.65}
+  tbody tr:nth-child(even){background:#fcfcfd}
+  td.num{color:#b0b6bf;font-variant-numeric:tabular-nums;width:32px;text-align:center}
+  td.q{width:158px;color:#1f2937;font-weight:500}
+  figure{margin:30px 0}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{font-size:13px;color:#6b7280;text-align:center;margin-top:12px;line-height:1.6}
+  .callout{border-left:3px solid #1a5fb4;background:#f4f8fd;padding:15px 20px;margin:24px 0;border-radius:0 8px 8px 0;font-size:14.5px}
+  .callout p:last-child{margin-bottom:0}
+  .callout.warn{border-color:#c2761a;background:#fdf7ef}
+  .callout.rule{border-color:#b0b6bf;background:#f7f8fa}
+  .callout .label{display:block;font-size:12px;letter-spacing:.08em;color:#8b949e;margin-bottom:6px}
+  .verdict{border-left:3px solid #1a5fb4;background:#f4f8fd;padding:13px 18px;margin:18px 0;font-size:14.5px;border-radius:0 8px 8px 0}
+  .verdict b{color:#12447f}
+  .mtag{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#4b5563;background:#f2f4f6;border-radius:100px;padding:4px 13px;margin-bottom:14px;font-variant-numeric:tabular-nums}
+  .mtag i{font-style:normal;color:#9aa1ab}
+  .badge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;margin-left:5px;font-weight:400;vertical-align:1px;letter-spacing:.02em}
+  .badge.ok{background:#e7f2fd;color:#1a5fb4}
+  .badge.mid{background:#fdf3e3;color:#9a6314}
+  .badge.wait{background:#f0f1f3;color:#6b7280}
+  /* 流程条 */
+  .flow{display:flex;flex-wrap:wrap;margin:22px 0;border:1px solid #e6e8eb;border-radius:10px;overflow:hidden;counter-reset:step}
+  .fnode{flex:1 1 0;min-width:158px;padding:11px 14px 13px;background:#fff}
+  .fnode:before{counter-increment:step;content:counter(step,decimal-leading-zero);display:block;font-size:10px;color:#c0c5cc;letter-spacing:.12em;margin-bottom:5px;font-variant-numeric:tabular-nums}
+  .fnode b{display:block;font-size:12.5px;font-weight:600;color:#1f2937;margin-bottom:3px;line-height:1.45}
+  .fnode span{display:block;font-size:11.5px;color:#6b7280;line-height:1.5}
+  .fnode.mm{background:#f5f8fd}
+  .fnode.ot{background:#f1faf7}
+  .fnode.ex{background:#fdf8f1}
+  .fnode.warn{background:#fdf2f2}
+  .fnode+.fnode{border-left:1px solid #e6e8eb}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+  .card{border-radius:10px;padding:16px 20px}
+  .card .tag{font-size:11.5px;margin-bottom:6px;letter-spacing:.02em}
+  .card p{font-size:13.5px;line-height:1.68;margin:0}
+  .card p+p{margin-top:8px}
+  .card.bad{background:#fdf2f2;border:1px solid #f0c9c9}
+  .card.bad .tag{color:#a32d2d}
+  .card.bad p{color:#7c2222}
+  .card.good{background:#f2f8ee;border:1px solid #c9e0b8}
+  .card.good .tag{color:#3b6d11}
+  .card.good p{color:#27500a}
+  .card.neutral{background:#f7f8fa;border:1px solid #e6e8eb}
+  .card.neutral .tag{color:#4b5563}
+  .check{list-style:none;padding-left:0}
+  .check li{padding-left:26px;position:relative;margin:9px 0}
+  .check li::before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;border:1.5px solid #b0b6bf;border-radius:3px}
+  .kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0;border:1px solid #e6e8eb;border-radius:10px;overflow:hidden;margin:20px 0;font-size:13.5px}
+  .kv>div{padding:10px 14px;border-bottom:1px solid #eceef1}
+  .kv>div:nth-child(2n+1){background:#f7f8fa;color:#4b5563;font-weight:500}
+  .kv>div:nth-last-child(-n+2){border-bottom:0}
+  footer{margin-top:80px;padding-top:22px;border-top:1px solid #e6e8eb;font-size:13px;color:#8b949e}
+  footer a{color:#1a5fb4;text-decoration:none}
+  footer li{margin:5px 0}
+  @media (max-width:1240px){.outline{display:none}.shell{grid-template-columns:minmax(0,1fr);padding:0 28px}}
+  @media (min-width:1241px){.toc{display:none}}
+  @media (max-width:680px){.shell{padding:0 18px}.page{padding:40px 0 80px}.toc ol{columns:1}h1{font-size:24px}.cards{grid-template-columns:1fr}.flow{flex-direction:column}.fnode+.fnode{border-left:0;border-top:1px solid #e6e8eb}.kv{grid-template-columns:1fr}.kv>div:nth-child(2n+1){border-bottom:0}}
+  @media print{.shell{display:block;max-width:none;padding:0}.outline{display:none}.toc{display:none}.page{padding:0}h2{page-break-after:avoid}figure,table,pre{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="outline">
+    <div class="outline-title">大纲</div>
+    <ol id="outline-list">
+      <li class="lvl1"><a href="#scope"><span class="o-num">01</span>一个名字能锁定什么</a></li>
+      <li class="lvl1"><a href="#split"><span class="o-num">02</span>五种情况是怎么分出来的</a></li>
+      <li class="lvl1"><a href="#flows"><span class="o-num">03</span>全景：五条数据流</a></li>
+      <li class="lvl1"><a href="#wiring"><span class="o-num">04</span>进程内：它们怎么配合</a></li>
+      <li class="lvl1"><a href="#m1"><span class="o-num">05</span>M1 纯 OTel 原生</a></li>
+      <li class="lvl1"><a href="#m2"><span class="o-num">06</span>M2 agent 桥</a></li>
+      <li class="lvl1"><a href="#m3"><span class="o-num">07</span>M3 OtlpMeterRegistry</a></li>
+      <li class="lvl1"><a href="#m4"><span class="o-num">08</span>M4 Prometheus 直出</a></li>
+      <li class="lvl1"><a href="#m5"><span class="o-num">09</span>M5 并存与双写</a></li>
+      <li class="lvl1"><a href="#matrix"><span class="o-num">10</span>七问总表</a></li>
+      <li class="lvl1"><a href="#naming"><span class="o-num">11</span>名字变形链：为什么会撞名</a></li>
+      <li class="lvl1"><a href="#triage"><span class="o-num">12</span>从症状反推形态</a></li>
+      <li class="lvl1"><a href="#choice"><span class="o-num">13</span>切换与选型</a></li>
+    </ol>
+  </aside>
+
+  <main class="page">
+
+  <div class="kicker">七问定位法 · 逐项拆解</div>
+  <h1>指标来源的五种形态</h1>
+  <p class="lede">从 <code>http_server_requests_seconds_count</code> 这一个名字出发，把「谁埋点、谁聚合、谁定义语义、谁发送、谁兜底」拆到每条命令都能验证。五种形态不是五个产品，而是同一条 Micrometer 埋点代码的五种出口。</p>
+  <div class="meta">
+    <b>2026-11-01</b> · 配套 <code>观测体系.md</code> 3.1–3.2 · 框架取自 <code>Micrometer&amp;OpenTelemetry.md</code> 4.9<br>
+    适用：Spring Boot 3.x–4.x + opentelemetry-javaagent 2.x（文中以 2.33.0 为准）
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">本文结构</div>
+    <ol>
+      <li><a href="#scope">一个名字能锁定什么</a></li>
+      <li><a href="#split">五种情况是怎么分出来的</a></li>
+      <li><a href="#flows">全景：五条数据流</a></li>
+      <li><a href="#wiring">进程内：它们怎么配合</a></li>
+      <li><a href="#m1">M1 纯 OTel 原生</a></li>
+      <li><a href="#m2">M2 agent 桥</a></li>
+      <li><a href="#m3">M3 OtlpMeterRegistry</a></li>
+      <li><a href="#m4">M4 Prometheus 直出</a></li>
+      <li><a href="#m5">M5 并存与双写</a></li>
+      <li><a href="#matrix">七问总表</a></li>
+      <li><a href="#naming">名字变形链</a></li>
+      <li><a href="#triage">从症状反推形态</a></li>
+      <li><a href="#choice">切换与选型</a></li>
+    </ol>
+  </div>
+
+  <!-- ============ 01 ============ -->
+  <h2 id="scope"><span class="num">01</span>一个名字能锁定什么</h2>
+
+  <p>先把结论摆在前面：<strong><code>http_server_requests_seconds_count</code> 这个名字只锁定了「语义源头是 Micrometer」，锁不住「数据怎么出去」。</strong></p>
+
+  <p>原因很朴素。指标名是<em>第一层</em>的产物，在 <code>Meter.Id</code> 被创建的那一刻就定了；而数据往哪走、用什么协议走、多久发一次，是<em>第四、五层</em>的事。同一个 <code>Timer</code> 对象，可以被 Prometheus 抓走、被 OTLP 推走、被 OTLP 用 gRPC 推走，名字一路上还会再被改两次。</p>
+
+  <table>
+    <thead><tr><th>你能看到的证据</th><th>它能证明</th><th>它不能证明</th></tr></thead>
+    <tbody>
+      <tr><td>名字是复数 <code>requests</code></td><td>埋点源头是 Micrometer</td><td>谁把它送出去的</td></tr>
+      <tr><td>名字带 <code>_seconds</code></td><td><code>Timer</code> 且 baseUnit 为秒</td><td>单位是在哪一层补的</td></tr>
+      <tr><td>有 <code>_bucket</code> 序列</td><td>开了直方图</td><td>桶边界来自 Micrometer 还是 OTel <code>View</code></td></tr>
+      <tr><td>数据在 Grafana 里</td><td>某个后端收到了</td><td>是抓的还是推的</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <span class="label">这一节的方法论</span>
+    <p>4.9 的七问，本质是把「一个数字从 <code>record()</code> 到落库」的路径切成七段，每段问一句「这一段是谁干的」。名字只覆盖第 ③ 问（语义），所以只靠名字定位形态，等于用七分之一的证据下结论。</p>
+  </div>
+
+  <!-- ============ 02 ============ -->
+  <h2 id="split"><span class="num">02</span>五种情况是怎么分出来的</h2>
+
+  <p>取两个正交维度切：<strong>语义源头</strong>（名字长什么样）和<strong>出口</strong>（数据从哪个 socket 离开进程）。切完正好五种，覆盖了 Java 服务端 99% 的实际装配。</p>
+
+  <table>
+    <thead>
+      <tr><th>代号</th><th>一句话</th><th>指标名</th><th>出口</th><th>聚合在哪</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>M1</b></td>
+        <td>纯 OTel 原生<br><span style="color:#6b7280">没有 Micrometer 参与</span></td>
+        <td><code>http_server_request_duration_seconds_*</code></td>
+        <td>4317 gRPC（push）</td>
+        <td>OTel SDK</td>
+      </tr>
+      <tr>
+        <td><b>M2</b></td>
+        <td>agent 桥<br><span style="color:#6b7280">Micrometer 写，agent 的 SDK 送</span></td>
+        <td><code>http_server_requests_seconds_*</code></td>
+        <td>4317 gRPC（push）</td>
+        <td>OTel SDK</td>
+      </tr>
+      <tr>
+        <td><b>M3</b></td>
+        <td>OtlpMeterRegistry<br><span style="color:#6b7280">Micrometer 写，Micrometer 送</span></td>
+        <td><code>http_server_requests_seconds_*</code></td>
+        <td>4318 HTTP（push）</td>
+        <td>Micrometer（step）</td>
+      </tr>
+      <tr>
+        <td><b>M4</b></td>
+        <td>Prometheus 直出<br><span style="color:#6b7280">Micrometer 写，Prometheus 来抓</span></td>
+        <td><code>http_server_requests_seconds_*</code> + <code>_max</code></td>
+        <td>应用端口（pull）</td>
+        <td>Micrometer（累加）</td>
+      </tr>
+      <tr>
+        <td><b>M5</b></td>
+        <td>并存双写<br><span style="color:#6b7280">上面两种同时生效</span></td>
+        <td>同名两份，或单数复数各一套</td>
+        <td>两条出口</td>
+        <td>两套</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>M5 必须拆成两型，因为它们的症状完全不同：</p>
+
+  <div class="cards">
+    <div class="card bad">
+      <div class="tag">M5a · M2 + M3 同名双写</div>
+      <p>同一份 Micrometer 数据，被两条链各发一次。名字一样、标签一样、时间戳不同 → 后端看到重复样本。</p>
+    </div>
+    <div class="card bad">
+      <div class="tag">M5b · M1 + M2 双插桩</div>
+      <p>两套埋点各记一份，名字<strong>不同</strong>（单数 vs 复数）→ 面板上并存两族指标，QPS 翻倍。</p>
+    </div>
+  </div>
+
+  <p>为什么没有「M0 只有本地」？因为它不是一种形态，是一种<strong>故障</strong>：数据只活在堆里，<code>/actuator/metrics</code> 有数、任何后端都没有。它出现在每一种形态的失败态里，所以放到第 12 节当症状处理。</p>
+
+  <h3>判别顺序：从免费证据到昂贵证据</h3>
+
+  <figure>
+    <svg viewBox="0 0 1400 816" role="img" aria-label="三步判别流程：先看名字，再看进程与出口，最后一锤定音">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c0c5cc"/>
+        </marker>
+      </defs>
+
+      <!-- 分区背景 -->
+      <rect x="24" y="76" width="430" height="686" rx="12" fill="#fafbfc" stroke="#e6e8eb"/>
+      <rect x="474" y="76" width="470" height="686" rx="12" fill="#fafbfc" stroke="#e6e8eb"/>
+      <rect x="964" y="76" width="412" height="686" rx="12" fill="#fafbfc" stroke="#e6e8eb"/>
+
+      <text x="44" y="56" font-size="13" font-weight="600" fill="#1f2937">① 先看名字（零成本）</text>
+      <text x="494" y="56" font-size="13" font-weight="600" fill="#1f2937">② 再看进程与出口（一条命令）</text>
+      <text x="984" y="56" font-size="13" font-weight="600" fill="#1f2937">③ 一锤定音（跑一次就知道）</text>
+
+      <!-- ===== A 区卡片 ===== -->
+      <g font-size="12.5">
+        <rect x="48" y="100" width="382" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="66" y="124" font-size="10.5" fill="#9aa1ab">名字里出现复数</text>
+        <text x="66" y="144" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">http_server_requests_seconds_*</text>
+        <text x="66" y="162" font-size="11" fill="#1a5fb4">→ 源头是 Micrometer，进 ② 区</text>
+
+        <rect x="48" y="190" width="382" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="66" y="214" font-size="10.5" fill="#9aa1ab">名字里是单数且带 duration</text>
+        <text x="66" y="234" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">http_server_request_duration_seconds_*</text>
+        <text x="66" y="252" font-size="11" fill="#0f7a63">→ 只有 OTel 原生埋点，直奔 M1</text>
+
+        <rect x="48" y="280" width="382" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="66" y="304" font-size="10.5" fill="#9aa1ab">单数、复数两族同时在</text>
+        <text x="66" y="324" fill="#1f2937">两套插桩各记一份</text>
+        <text x="66" y="342" font-size="11" fill="#a32d2d">→ M5b，QPS 会翻倍</text>
+
+        <rect x="48" y="370" width="382" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="66" y="394" font-size="10.5" fill="#9aa1ab">有 _count 没有 _bucket</text>
+        <text x="66" y="414" fill="#1f2937">没开直方图，只有计数与总和</text>
+        <text x="66" y="432" font-size="11" fill="#6b7280">→ 与形态无关，是配置缺失</text>
+
+        <rect x="48" y="460" width="382" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="66" y="484" font-size="10.5" fill="#9aa1ab">末尾有 _max 序列</text>
+        <text x="66" y="504" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">..._seconds_max</text>
+        <text x="66" y="522" font-size="11" fill="#0f7a63">→ 走的是 Prometheus 文本，M4</text>
+
+        <rect x="48" y="550" width="382" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="66" y="574" font-size="10.5" fill="#9aa1ab">标签里有 otel_scope_name</text>
+        <text x="66" y="594" fill="#1f2937">数据模型是 OTel 的</text>
+        <text x="66" y="612" font-size="11" fill="#1a5fb4">→ 走过 OTLP，M2 或 M3</text>
+
+        <rect x="48" y="640" width="382" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="66" y="664" font-size="10.5" fill="#9aa1ab">名字既非单数也非复数</text>
+        <text x="66" y="684" fill="#1f2937">业务自定义的 registry.timer(...)</text>
+        <text x="66" y="702" font-size="11" fill="#6b7280">→ 回到 ② 区，按出口判</text>
+      </g>
+
+      <!-- ===== B 区卡片 ===== -->
+      <g font-size="12.5">
+        <rect x="498" y="100" width="422" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="516" y="124" font-size="10.5" fill="#9aa1ab">1 · 依赖</text>
+        <text x="516" y="144" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">mvn dependency:tree -Dincludes=io.micrometer:*otlp</text>
+        <text x="516" y="162" font-size="11" fill="#6b7280">无此 jar → 排除 M3 / M5a</text>
+
+        <rect x="498" y="190" width="422" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="516" y="214" font-size="10.5" fill="#9aa1ab">2 · 开关</text>
+        <text x="516" y="234" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">-Dotel.instrumentation.micrometer.enabled=true</text>
+        <text x="516" y="252" font-size="11" fill="#6b7280">没开（默认 false）→ 排除 M2 / M5a</text>
+
+        <rect x="498" y="280" width="422" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="516" y="304" font-size="10.5" fill="#9aa1ab">3 · 出站连接</text>
+        <text x="516" y="324" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">ss -tnp | grep -E ':(4317|4318)'</text>
+        <text x="516" y="342" font-size="11" fill="#6b7280">4318 → M3　　4317 → M2（需再验 metric_points）</text>
+
+        <rect x="498" y="370" width="422" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="516" y="394" font-size="10.5" fill="#9aa1ab">4 · 后端计数</text>
+        <text x="516" y="414" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">otelcol_receiver_accepted_metric_points</text>
+        <text x="516" y="432" font-size="11" fill="#c2761a">在涨 → 指标真的进来了；不涨 → 只有 trace</text>
+
+        <rect x="498" y="460" width="422" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="516" y="484" font-size="10.5" fill="#9aa1ab">5 · 没有任何出站连接</text>
+        <text x="516" y="504" fill="#1f2937">Prometheus 却抓得到</text>
+        <text x="516" y="522" font-size="11" fill="#0f7a63">→ M4（pull，应用侧无连接）</text>
+
+        <rect x="498" y="550" width="422" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="516" y="574" font-size="10.5" fill="#9aa1ab">6 · 4317 与 4318 同时 ESTABLISHED</text>
+        <text x="516" y="594" fill="#1f2937">两套都在发</text>
+        <text x="516" y="612" font-size="11" fill="#a32d2d">→ M5a，同名重复</text>
+
+        <rect x="498" y="640" width="422" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="516" y="664" font-size="10.5" fill="#9aa1ab">注意</text>
+        <text x="516" y="684" fill="#1f2937">trace 也走 4317，长连接永远在</text>
+        <text x="516" y="702" font-size="11" fill="#a32d2d">只看端口必误判，必须看 metric_points</text>
+      </g>
+
+      <!-- ===== C 区卡片 ===== -->
+      <g font-size="12.5">
+        <rect x="988" y="100" width="364" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="1006" y="124" font-size="10.5" fill="#9aa1ab">最直接</text>
+        <text x="1006" y="144" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">registry.getClass().getName()</text>
+        <text x="1006" y="162" font-size="11" fill="#6b7280">一行日志，把猜测变成事实</text>
+
+        <rect x="988" y="190" width="364" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="1006" y="214" font-size="10.5" fill="#9aa1ab">如果打印出 CompositeMeterRegistry</text>
+        <text x="1006" y="234" fill="#1f2937">说明桥可能是以 member 身份加入</text>
+        <text x="1006" y="252" font-size="11" fill="#a32d2d">→ 再遍历 getRegistries() 数成员</text>
+
+        <rect x="988" y="280" width="364" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="1006" y="304" font-size="10.5" fill="#9aa1ab">时间戳是否卡整分</text>
+        <text x="1006" y="324" fill="#1f2937">00:00、00:01 对齐 → Step（M3/M4）</text>
+        <text x="1006" y="342" font-size="11" fill="#6b7280">从启动时刻起算 → Periodic（M1/M2）</text>
+
+        <rect x="988" y="370" width="364" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="1006" y="394" font-size="10.5" fill="#9aa1ab">/actuator/prometheus 还能用吗</text>
+        <text x="1006" y="414" fill="#1f2937">404 或返回空</text>
+        <text x="1006" y="432" font-size="11" fill="#6b7280">→ 全局 registry 已被接管（M2）</text>
+
+        <rect x="988" y="460" width="364" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="1006" y="484" font-size="10.5" fill="#9aa1ab">改 step 有没有反应</text>
+        <text x="1006" y="504" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">management.metrics.export.step=10s</text>
+        <text x="1006" y="522" font-size="11" fill="#6b7280">无反应 → 调度权在 OTel（M2）</text>
+
+        <rect x="988" y="550" width="364" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="1006" y="574" font-size="10.5" fill="#9aa1ab">打开 Collector 的 debug exporter</text>
+        <text x="1006" y="594" fill="#1f2937">看未经末端转换的原名</text>
+        <text x="1006" y="612" font-size="11" fill="#6b7280">点分 + 复数 = M2；点分 + duration = M1</text>
+      </g>
+
+      <line x1="700" y1="778" x2="700" y2="792" stroke="#e6e8eb"/>
+      <text x="700" y="810" font-size="11.5" fill="#8b949e" text-anchor="middle">三区顺序不可颠倒：先排除一半，再花十分钟，最后才上运行时验证</text>
+    </svg>
+    <figcaption>图 1 · 三步判别流程。① 和 ② 都是零风险操作，只有 ③ 需要重启或加日志。</figcaption>
+  </figure>
+
+  <!-- ============ 03 ============ -->
+  <h2 id="flows"><span class="num">03</span>全景：五条数据流</h2>
+
+  <p>把五种形态画在同一个坐标系里，能一眼看出差别在哪一格：<strong>M1 与 M2 的唯一区别在第 2 格（有没有 Micrometer），M2 与 M3 的唯一区别在第 3、4 格（谁聚合、谁发送）。</strong></p>
+
+  <figure>
+    <svg viewBox="0 0 1400 810" role="img" aria-label="五种形态的五条数据流对比">
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b8bfc8"/>
+        </marker>
+      </defs>
+
+      <!-- 列标题 -->
+      <g font-size="10.5" fill="#9aa1ab" text-anchor="middle" letter-spacing="0.06em">
+        <text x="280" y="46">埋点</text>
+        <text x="510" y="46">聚合</text>
+        <text x="740" y="46">缓冲 / 节奏</text>
+        <text x="970" y="46">编码与传输</text>
+        <text x="1200" y="46">对端</text>
+      </g>
+
+      <!-- ============ M1 ============ -->
+      <rect x="16" y="60" width="1368" height="100" rx="10" fill="#f7fbfa"/>
+      <text x="38" y="98" font-size="14" font-weight="600" fill="#0f7a63">M1</text>
+      <text x="38" y="118" font-size="10.5" fill="#5a6472">纯 OTel 原生</text>
+      <text x="38" y="134" font-size="10" fill="#9aa1ab">无 Micrometer</text>
+
+      <g font-size="11">
+        <rect x="180" y="82" width="200" height="56" rx="7" fill="#fff" stroke="#b9dfd5"/>
+        <text x="196" y="106" font-size="11.5" font-weight="600" fill="#1f2937">字节码插桩</text>
+        <text x="196" y="122" fill="#6b7280" font-size="10.5">业务代码零调用</text>
+
+        <rect x="410" y="82" width="200" height="56" rx="7" fill="#fff" stroke="#b9dfd5"/>
+        <text x="426" y="106" font-size="11.5" font-weight="600" fill="#1f2937">SdkMeterProvider</text>
+        <text x="426" y="122" fill="#6b7280" font-size="10.5">MetricStorage 内聚合</text>
+
+        <rect x="640" y="82" width="200" height="56" rx="7" fill="#fff" stroke="#b9dfd5"/>
+        <text x="656" y="106" font-size="11.5" font-weight="600" fill="#1f2937">PeriodicMetricReader</text>
+        <text x="656" y="122" fill="#6b7280" font-size="10.5">默认 60s，不对齐整分</text>
+
+        <rect x="870" y="82" width="200" height="56" rx="7" fill="#fdf8f1" stroke="#e8d3b3"/>
+        <text x="886" y="106" font-size="11.5" font-weight="600" fill="#1f2937">OtlpGrpcExporter</text>
+        <text x="886" y="122" fill="#6b7280" font-size="10.5">protobuf over HTTP/2</text>
+
+        <rect x="1100" y="82" width="200" height="56" rx="7" fill="#f2f4f6" stroke="#dbe3ec"/>
+        <text x="1116" y="106" font-size="11.5" font-weight="600" fill="#1f2937">Collector :4317</text>
+        <text x="1116" y="122" fill="#6b7280" font-size="10.5">semconv 属性有类型</text>
+      </g>
+      <g stroke="#b8bfc8" stroke-width="1">
+        <line x1="380" y1="110" x2="406" y2="110" marker-end="url(#ar2)"/>
+        <line x1="610" y1="110" x2="636" y2="110" marker-end="url(#ar2)"/>
+        <line x1="840" y1="110" x2="866" y2="110" marker-end="url(#ar2)"/>
+        <line x1="1070" y1="110" x2="1096" y2="110" marker-end="url(#ar2)"/>
+      </g>
+
+      <!-- ============ M2 ============ -->
+      <rect x="16" y="170" width="1368" height="100" rx="10" fill="#f5f9fd"/>
+      <text x="38" y="208" font-size="14" font-weight="600" fill="#1a5fb4">M2</text>
+      <text x="38" y="228" font-size="10.5" fill="#5a6472">agent 桥</text>
+      <text x="38" y="244" font-size="10" fill="#9aa1ab">桥默认关闭</text>
+
+      <g font-size="11">
+        <rect x="180" y="192" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="196" y="216" font-size="11.5" font-weight="600" fill="#1f2937">MeterRegistry</text>
+        <text x="196" y="232" fill="#6b7280" font-size="10.5">registry.timer(...)</text>
+
+        <rect x="410" y="192" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="426" y="216" font-size="11" font-weight="600" fill="#1f2937">OpenTelemetryMeterRegistry</text>
+        <text x="426" y="232" fill="#6b7280" font-size="10.5">桥：转发为 OTel instrument</text>
+
+        <rect x="640" y="192" width="200" height="56" rx="7" fill="#fff" stroke="#b9dfd5"/>
+        <text x="656" y="216" font-size="11.5" font-weight="600" fill="#1f2937">SdkMeterProvider</text>
+        <text x="656" y="232" fill="#6b7280" font-size="10.5">复用 M1 的 reader</text>
+
+        <rect x="870" y="192" width="200" height="56" rx="7" fill="#fdf8f1" stroke="#e8d3b3"/>
+        <text x="886" y="216" font-size="11.5" font-weight="600" fill="#1f2937">OtlpGrpcExporter</text>
+        <text x="886" y="232" fill="#6b7280" font-size="10.5">同一出口</text>
+
+        <rect x="1100" y="192" width="200" height="56" rx="7" fill="#f2f4f6" stroke="#dbe3ec"/>
+        <text x="1116" y="216" font-size="11.5" font-weight="600" fill="#1f2937">Collector :4317</text>
+        <text x="1116" y="232" fill="#6b7280" font-size="10.5">名字仍是 Micrometer 的</text>
+      </g>
+      <g stroke="#b8bfc8" stroke-width="1">
+        <line x1="380" y1="220" x2="406" y2="220" marker-end="url(#ar2)"/>
+        <line x1="610" y1="220" x2="636" y2="220" marker-end="url(#ar2)"/>
+        <line x1="840" y1="220" x2="866" y2="220" marker-end="url(#ar2)"/>
+        <line x1="1070" y1="220" x2="1096" y2="220" marker-end="url(#ar2)"/>
+      </g>
+
+      <!-- ============ M3 ============ -->
+      <rect x="16" y="280" width="1368" height="100" rx="10" fill="#f5f9fd"/>
+      <text x="38" y="318" font-size="14" font-weight="600" fill="#1a5fb4">M3</text>
+      <text x="38" y="338" font-size="10.5" fill="#5a6472">OtlpMeterRegistry</text>
+      <text x="38" y="354" font-size="10" fill="#9aa1ab">不需要 agent</text>
+
+      <g font-size="11">
+        <rect x="180" y="302" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="196" y="326" font-size="11.5" font-weight="600" fill="#1f2937">MeterRegistry</text>
+        <text x="196" y="342" fill="#6b7280" font-size="10.5">同一行代码</text>
+
+        <rect x="410" y="302" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="426" y="326" font-size="11.5" font-weight="600" fill="#1f2937">OtlpMeterRegistry</text>
+        <text x="426" y="342" fill="#6b7280" font-size="10.5">extends PushMeterRegistry</text>
+
+        <rect x="640" y="302" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="656" y="326" font-size="11.5" font-weight="600" fill="#1f2937">StepTimer / step 缓冲</text>
+        <text x="656" y="342" fill="#6b7280" font-size="10.5">默认 60s，整分对齐</text>
+
+        <rect x="870" y="302" width="200" height="56" rx="7" fill="#fdf8f1" stroke="#e8d3b3"/>
+        <text x="886" y="326" font-size="11.5" font-weight="600" fill="#1f2937">HttpUrlConnection</text>
+        <text x="886" y="342" fill="#6b7280" font-size="10.5">Sender：HTTP/protobuf，不重试</text>
+
+        <rect x="1100" y="302" width="200" height="56" rx="7" fill="#f2f4f6" stroke="#dbe3ec"/>
+        <text x="1116" y="326" font-size="11.5" font-weight="600" fill="#1f2937">Collector :4318</text>
+        <text x="1116" y="342" fill="#6b7280" font-size="10.5">或厂商端点</text>
+      </g>
+      <g stroke="#b8bfc8" stroke-width="1">
+        <line x1="380" y1="330" x2="406" y2="330" marker-end="url(#ar2)"/>
+        <line x1="610" y1="330" x2="636" y2="330" marker-end="url(#ar2)"/>
+        <line x1="840" y1="330" x2="866" y2="330" marker-end="url(#ar2)"/>
+        <line x1="1070" y1="330" x2="1096" y2="330" marker-end="url(#ar2)"/>
+      </g>
+
+      <!-- ============ M4 ============ -->
+      <rect x="16" y="390" width="1368" height="100" rx="10" fill="#f8f9fa"/>
+      <text x="38" y="428" font-size="14" font-weight="600" fill="#4b5563">M4</text>
+      <text x="38" y="448" font-size="10.5" fill="#5a6472">Prometheus 直出</text>
+      <text x="38" y="464" font-size="10" fill="#9aa1ab">pull，无出站</text>
+
+      <g font-size="11">
+        <rect x="180" y="412" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="196" y="436" font-size="11.5" font-weight="600" fill="#1f2937">MeterRegistry</text>
+        <text x="196" y="452" fill="#6b7280" font-size="10.5">同一行代码</text>
+
+        <rect x="410" y="412" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="426" y="436" font-size="11" font-weight="600" fill="#1f2937">PrometheusMeterRegistry</text>
+        <text x="426" y="452" fill="#6b7280" font-size="10.5">写入即累加，无缓冲</text>
+
+        <rect x="640" y="412" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="656" y="436" font-size="11.5" font-weight="600" fill="#1f2937">scrape() 序列化</text>
+        <text x="656" y="452" fill="#6b7280" font-size="10.5">在抓取线程里做</text>
+
+        <rect x="870" y="412" width="200" height="56" rx="7" fill="#f2f4f6" stroke="#dbe3ec"/>
+        <text x="886" y="436" font-size="11.5" font-weight="600" fill="#1f2937">GET /actuator/prometheus</text>
+        <text x="886" y="452" fill="#6b7280" font-size="10.5">文本 / OpenMetrics</text>
+
+        <rect x="1100" y="412" width="200" height="56" rx="7" fill="#f2f4f6" stroke="#dbe3ec"/>
+        <text x="1116" y="436" font-size="11.5" font-weight="600" fill="#1f2937">Prometheus scraper</text>
+        <text x="1116" y="452" fill="#6b7280" font-size="10.5">它才是 pull 的执行者</text>
+      </g>
+      <g stroke="#b8bfc8" stroke-width="1">
+        <line x1="380" y1="440" x2="406" y2="440" marker-end="url(#ar2)"/>
+        <line x1="610" y1="440" x2="636" y2="440" marker-end="url(#ar2)"/>
+        <line x1="840" y1="440" x2="866" y2="440" marker-end="url(#ar2)"/>
+      </g>
+      <!-- 反向箭头：抓取 -->
+      <line x1="1100" y1="470" x2="1074" y2="470" stroke="#c9a227" stroke-width="1.4" marker-end="url(#ar2)"/>
+      <text x="1080" y="486" font-size="9.5" fill="#a8842a" text-anchor="end">抓取请求反向进来</text>
+
+      <!-- ============ M5 ============ -->
+      <rect x="16" y="500" width="1368" height="100" rx="10" fill="#fdf8f4"/>
+      <text x="38" y="538" font-size="14" font-weight="600" fill="#a35a11">M5</text>
+      <text x="38" y="558" font-size="10.5" fill="#5a6472">并存双写</text>
+      <text x="38" y="574" font-size="10" fill="#9aa1ab">两种子型</text>
+
+      <g font-size="11">
+        <rect x="180" y="522" width="200" height="56" rx="7" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="196" y="546" font-size="11.5" font-weight="600" fill="#1f2937">MeterRegistry</text>
+        <text x="196" y="562" fill="#6b7280" font-size="10.5">只写一次</text>
+
+        <rect x="410" y="522" width="200" height="56" rx="7" fill="#fdf2f2" stroke="#eab8b8"/>
+        <text x="426" y="546" font-size="11.5" font-weight="600" fill="#1f2937">两套聚合器</text>
+        <text x="426" y="562" fill="#6b7280" font-size="10.5">各自记一本账</text>
+
+        <rect x="640" y="522" width="200" height="56" rx="7" fill="#fdf2f2" stroke="#eab8b8"/>
+        <text x="656" y="546" font-size="11.5" font-weight="600" fill="#1f2937">两个 reader</text>
+        <text x="656" y="562" fill="#6b7280" font-size="10.5">60s 不对齐 + 整分对齐</text>
+
+        <rect x="870" y="522" width="200" height="56" rx="7" fill="#fdf2f2" stroke="#eab8b8"/>
+        <text x="886" y="546" font-size="11.5" font-weight="600" fill="#1f2937">4317 + 4318</text>
+        <text x="886" y="562" fill="#6b7280" font-size="10.5">两条出口同时打</text>
+
+        <rect x="1100" y="522" width="200" height="56" rx="7" fill="#fdf2f2" stroke="#eab8b8"/>
+        <text x="1116" y="546" font-size="11.5" font-weight="600" fill="#1f2937">同名 series 冲突</text>
+        <text x="1116" y="562" fill="#6b7280" font-size="10.5">重复样本 / QPS 翻倍</text>
+      </g>
+      <g stroke="#b8bfc8" stroke-width="1">
+        <line x1="380" y1="550" x2="406" y2="550" marker-end="url(#ar2)"/>
+        <line x1="610" y1="550" x2="636" y2="550" marker-end="url(#ar2)"/>
+        <line x1="840" y1="550" x2="866" y2="550" marker-end="url(#ar2)"/>
+        <line x1="1070" y1="550" x2="1096" y2="550" marker-end="url(#ar2)"/>
+      </g>
+
+      <!-- 底部注记 -->
+      <rect x="16" y="626" width="1368" height="1" fill="#e6e8eb"/>
+      <g font-size="11.5" fill="#5a6472">
+        <text x="20" y="656" font-weight="600" fill="#1f2937">读图要点</text>
+        <text x="20" y="680">· 第 1 格只有 M1 不同：没有 Micrometer，名字直接是 semconv。</text>
+        <text x="20" y="702">· 第 3 格是 M2 与 M3 的分水岭：一个在 OTel SDK 里聚合，一个在 Micrometer 的 step 里聚合。</text>
+        <text x="20" y="724">· 第 4 格决定端口：凡走 OTel SDK 的都是 4317，凡走 Micrometer 的都是 4318。</text>
+        <text x="20" y="746">· 第 5 格只有 M4 没有出站箭头——pull 的意思就是「应用不发起任何连接」。</text>
+        <text x="20" y="768" fill="#a32d2d">· M5 不是「多一层保险」，是两条链同时记同一笔账，后端必然看见重复。</text>
+      </g>
+    </svg>
+    <figcaption>图 2 · 五条数据流并排。横向五格对应七问中的 ①②③④⑤⑥，第 ⑦ 问（失败兜底）在正文各节展开。</figcaption>
+  </figure>
+
+  <!-- ============ 04 ============ -->
+  <h2 id="wiring"><span class="num">04</span>进程内：它们怎么配合</h2>
+
+  <p>这几种形态之所以容易混，是因为它们的<strong>对象关系</strong>不同，但表面上都表现为「有个 MeterRegistry」。梳理下来只有三种关系：</p>
+
+  <table>
+    <thead><tr><th>关系</th><th>出现在</th><th>Micrometer 在做什么</th><th>OTel 在做什么</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>替换</b></td>
+        <td>M2</td>
+        <td>只剩接口外壳，实现被换成桥的 <code>OpenTelemetryMeterRegistry</code></td>
+        <td>真正持有数据、真正导出</td>
+      </tr>
+      <tr>
+        <td><b>共存</b></td>
+        <td>M3 + agent</td>
+        <td>自己聚合、自己 step、自己发送</td>
+        <td>另起炉灶做 trace，指标各走各的</td>
+      </tr>
+      <tr>
+        <td><b>叠加</b></td>
+        <td>M1 + M4</td>
+        <td>本地累加，供 Prometheus 抓走</td>
+        <td>自己也记一份 semconv 指标，推出去</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <figure>
+    <svg viewBox="0 0 1400 640" role="img" aria-label="Spring 容器与 Java Agent 的对象关系">
+      <defs>
+        <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/>
+        </marker>
+        <marker id="ar3o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c2761a"/>
+        </marker>
+      </defs>
+
+      <!-- 左：应用 -->
+      <rect x="34" y="56" width="440" height="368" rx="12" fill="#fafbfc" stroke="#dbe3ec"/>
+      <text x="54" y="82" font-size="12" font-weight="600" fill="#1f2937">Spring 应用进程 · app classloader</text>
+
+      <rect x="58" y="98" width="392" height="76" rx="8" fill="#eef4fb" stroke="#b5d4f4"/>
+      <text x="76" y="122" font-size="12" font-weight="600" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">MeterRegistry bean</text>
+      <text x="76" y="142" font-size="11" fill="#5a6472">Composite / Prometheus / Otlp 三者之一</text>
+      <text x="76" y="160" font-size="10.5" fill="#8b949e">业务代码只认这个接口</text>
+
+      <rect x="58" y="190" width="392" height="76" rx="8" fill="#eef4fb" stroke="#b5d4f4"/>
+      <text x="76" y="214" font-size="12" font-weight="600" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">Observation / Tracer bean</text>
+      <text x="76" y="234" font-size="11" fill="#5a6472">micrometer-tracing（若存在）</text>
+      <text x="76" y="252" font-size="10.5" fill="#8b949e">与 agent 抢全局 OpenTelemetry 的元凶</text>
+
+      <rect x="58" y="282" width="392" height="76" rx="8" fill="#f2f4f6" stroke="#dbe3ec"/>
+      <text x="76" y="306" font-size="12" font-weight="600" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">Logback + MDC</text>
+      <text x="76" y="326" font-size="11" fill="#5a6472">%X{trace_id} / %X{span_id}</text>
+      <text x="76" y="344" font-size="10.5" fill="#8b949e">整套体系唯一的接缝</text>
+
+      <text x="58" y="396" font-size="10.5" fill="#8b949e">文件 → filebeat → Kafka：不经过 OTel</text>
+
+      <!-- 右：agent -->
+      <rect x="926" y="56" width="440" height="368" rx="12" fill="#f7fbfa" stroke="#b9dfd5"/>
+      <text x="946" y="82" font-size="12" font-weight="600" fill="#1f2937">Java Agent · bootstrap，独立类加载器</text>
+
+      <rect x="950" y="98" width="392" height="76" rx="8" fill="#fff" stroke="#b9dfd5"/>
+      <text x="968" y="122" font-size="12" font-weight="600" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">SdkMeterProvider + Reader</text>
+      <text x="968" y="142" font-size="11" fill="#5a6472">自身 API 与桥的共同落点</text>
+      <text x="968" y="160" font-size="10.5" fill="#8b949e">应用 classpath 上看不到它</text>
+
+      <rect x="950" y="190" width="392" height="76" rx="8" fill="#fff" stroke="#b9dfd5"/>
+      <text x="968" y="214" font-size="12" font-weight="600" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">SdkTracerProvider + BSP</text>
+      <text x="968" y="234" font-size="11" fill="#5a6472">parentbased_always_on</text>
+      <text x="968" y="252" font-size="10.5" fill="#8b949e">队列满了丢弃并计数</text>
+
+      <rect x="950" y="282" width="392" height="76" rx="8" fill="#fdf8f1" stroke="#e8d3b3"/>
+      <text x="968" y="306" font-size="12" font-weight="600" fill="#1f2937" font-family="ui-monospace,Consolas,monospace">OtlpGrpcExporter</text>
+      <text x="968" y="326" font-size="11" fill="#5a6472">指标与追踪共用 4317</text>
+      <text x="968" y="344" font-size="10.5" fill="#8b949e">不看 OTEL_EXPORTER_OTLP_PROTOCOL 就默认 grpc</text>
+
+      <!-- 中间连线 -->
+      <path d="M452 136 L920 136" stroke="#c2761a" stroke-width="1.6" fill="none" marker-end="url(#ar3o)"/>
+      <text x="686" y="126" font-size="11.5" fill="#a35a11" text-anchor="middle">① M2 桥：Meter 转发为 OTel instrument</text>
+      <text x="686" y="156" font-size="10.5" fill="#8b949e" text-anchor="middle">替换关系；M3 时这条线不存在</text>
+
+      <line x1="920" y1="320" x2="452" y2="320" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ar3)"/>
+      <text x="690" y="306" font-size="11.5" fill="#5a6472" text-anchor="middle">② 日志插桩把 trace_id / span_id 写进 MDC</text>
+      <text x="690" y="342" font-size="10.5" fill="#8b949e" text-anchor="middle">唯一跨越两个类加载器的运行时接缝</text>
+
+      <!-- 底部后端 -->
+      <rect x="34" y="470" width="1332" height="66" rx="10" fill="#f2f4f6" stroke="#dbe3ec"/>
+      <text x="56" y="500" font-size="12" font-weight="600" fill="#1f2937">Collector</text>
+      <text x="56" y="520" font-size="10.5" fill="#8b949e">traces + metrics pipeline</text>
+      <text x="300" y="500" font-size="11.5" fill="#5a6472">→ Tempo（trace）</text>
+      <text x="470" y="500" font-size="11.5" fill="#5a6472">→ Prometheus（metric）</text>
+      <text x="670" y="500" font-size="11.5" fill="#5a6472">→ Loki（若开了 logs pipeline）</text>
+      <text x="930" y="500" font-size="11.5" fill="#a32d2d">× Kafka + ES（日志旁路，不在此图内）</text>
+      <text x="930" y="520" font-size="10.5" fill="#8b949e">两条管道在存储层不相连</text>
+
+      <path d="M1146 358 L1146 466" stroke="#c2761a" stroke-width="1.6" fill="none" marker-end="url(#ar3o)"/>
+      <text x="1160" y="420" font-size="10.5" fill="#a35a11">4317</text>
+
+      <!-- 图例 -->
+      <g font-size="10.5" fill="#6b7280">
+        <rect x="34" y="572" width="12" height="12" rx="3" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="54" y="583">Micrometer 侧</text>
+        <rect x="176" y="572" width="12" height="12" rx="3" fill="#fff" stroke="#b9dfd5"/>
+        <text x="196" y="583">OTel SDK（agent 内）</text>
+        <rect x="356" y="572" width="12" height="12" rx="3" fill="#fdf8f1" stroke="#e8d3b3"/>
+        <text x="376" y="583">导出器</text>
+        <line x1="470" y1="578" x2="500" y2="578" stroke="#c2761a" stroke-width="1.6"/>
+        <text x="508" y="583">桥 / 数据流</text>
+        <line x1="600" y1="578" x2="630" y2="578" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <text x="638" y="583">跨类加载器的弱耦合（MDC）</text>
+      </g>
+    </svg>
+    <figcaption>图 3 · 进程内对象关系。橙色那条线只在 M2 存在；M3 生效时它是断的，两条 SDK 互不知情。</figcaption>
+  </figure>
+
+  <h3>一个反直觉的后果</h3>
+
+  <p>桥是「接管」而不是「复制」：<code>OpenTelemetryMeterRegistry</code> 实现了 Micrometer 的 <code>MeterRegistry</code> 接口，所以业务代码、<code>@Timed</code>、<code>/actuator/metrics</code> 全都能继续工作——但<strong>数值已经不在 Micrometer 里了</strong>，它每次 <code>record()</code> 都被转发成 OTel instrument 的一次调用。</p>
+
+  <div class="callout warn">
+    <span class="label">由此产生的一个误判</span>
+    <p>「<code>/actuator/metrics/http.server.requests</code> 有数」<strong>不能</strong>证明「数据在 Micrometer 的 registry 里」。在 M2 下它照样有数，因为读的是桥的转发壳。要证明数据真的出去了，只能看 Collector 的 <code>metric_points</code>。</p>
+  </div>
+
+  <!-- ============ 05 M1 ============ -->
+  <h2 id="m1"><span class="num">05</span>M1 纯 OTel 原生</h2>
+
+  <div class="mtag"><b>M1</b><i>｜</i>名字：单数 + duration<i>｜</i>出口：4317 gRPC<i>｜</i>聚合：OTel SDK<i>｜</i>调度：PeriodicMetricReader</div>
+
+  <p>这是「只挂一个 <code>-javaagent</code>」的自然结果。业务代码没有一行指标 API，agent 在类加载期改写 Tomcat、JDBC、Kafka 等组件的字节码，在框架边界处自己造 instrument。</p>
+
+  <div class="flow">
+    <div class="fnode ot"><b>字节码插桩</b><span>Tomcat / Netty 的 handler 前后</span></div>
+    <div class="fnode ot"><b>SdkMeterProvider</b><span>MetricStorage 按时间窗口聚合</span></div>
+    <div class="fnode ot"><b>PeriodicMetricReader</b><span>默认 60s 收一次，从启动起算</span></div>
+    <div class="fnode ex"><b>OtlpGrpcMetricExporter</b><span>整批 protobuf，HTTP/2</span></div>
+    <div class="fnode ex"><b>Collector :4317</b><span>默认 cumulative temporality</span></div>
+  </div>
+
+  <h3>七问逐项</h3>
+
+  <table>
+    <thead><tr><th>#</th><th>问题</th><th>答案</th><th>依据 / 怎么看</th></tr></thead>
+    <tbody>
+      <tr><td class="num">①</td><td class="q">埋点 API / 注解是谁</td><td><b>没有 API</b>。全部来自字节码注入；<code>@WithSpan</code> 只产 span，不产指标</td><td>项目里 <code>grep -rn "getMeter(\|MeterRegistry" src/main/java</code> 返回 0</td></tr>
+      <tr><td class="num">②</td><td class="q">谁聚合与缓冲</td><td><b>OTel SDK</b>：<code>SdkMeterProvider</code> 的 <code>MetricStorage</code>，按 reader 的 temporality 维护状态<span class="badge ok">已核实</span></td><td>聚合发生在 instrument 内部，写入时不做增量计算</td></tr>
+      <tr><td class="num">③</td><td class="q">谁定义语义与数据模型</td><td><b>OTel semconv</b>：<code>http.server.request.duration</code>，单数、带 <code>duration</code>、unit 用 UCUM 的 <code>s</code>、属性有 int/bool 类型</td><td>看 Collector debug exporter 的原名</td></tr>
+      <tr><td class="num">④</td><td class="q">pull 还是 push</td><td><b>push</b></td><td><code>ss -tnp</code> 能看到到 4317 的 ESTABLISHED</td></tr>
+      <tr><td class="num">⑤</td><td class="q">谁真正提供这个能力</td><td><b>agent 内置的 OTel SDK</b>：<code>PeriodicMetricReader</code> 的守护线程负责调度，exporter 负责发送</td><td>这条线程不在应用的 Thread 列表里（父加载器不同）</td></tr>
+      <tr><td class="num">⑥</td><td class="q">编码（wire）</td><td><b>OTel proto</b>，<code>ExportMetricsServiceRequest</code>，一批一个 Resource</td><td>抓包看 content-type <code>application/x-protobuf</code></td></tr>
+      <tr><td class="num">⑦</td><td class="q">失败时谁兜底</td><td><b>没人兜底</b>。exporter 打一条 warn，整批丢弃；进程被 kill 时缓冲里的点也没了</td><td>日志里搜 <code>Failed to export metrics</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>最小可复现配置</h3>
+
+<pre><code>java -javaagent:/opt/otel/opentelemetry-javaagent.jar \
+     -Dotel.service.name=order-svc \
+     -Dotel.exporter.otlp.endpoint=http://collector:4317 \
+     -Dotel.metric.export.interval=30000 \
+     -jar app.jar</code></pre>
+
+  <h3>三个坑</h3>
+
+  <ul>
+    <li><b>temporality 默认 cumulative。</b> 意味着同一序列从进程启动起单调累加，重启即归零。对 Prometheus 的 <code>rate()</code> 无影响（它会处理 reset），但对某些「按点计费」的后端差别很大——delta 更适合按窗口算。</li>
+    <li><b>采集时刻不对齐。</b> <code>PeriodicMetricReader</code> 从进程启动时刻起算 60s。十个实例的写入时刻彼此错开，做 <code>sum by (le)</code> 时曲线会有细小锯齿。这是 cumulative 形态的固有特征，不是数据错误。</li>
+    <li><b>unit 在 <code>unit</code> 字段，不在名字里。</b> OTLP 里名字是 <code>http.server.request.duration</code>，<code>unit="s"</code>；变成 Prometheus 文本时才由末端 exporter 补 <code>_seconds</code>。所以「OTLP 里没有单位后缀」是对的，不要以为数据缺了东西。</li>
+  </ul>
+
+  <!-- ============ 06 M2 ============ -->
+  <h2 id="m2"><span class="num">06</span>M2 agent 桥</h2>
+
+  <div class="mtag"><b>M2</b><i>｜</i>名字：复数 requests<i>｜</i>出口：4317 gRPC<i>｜</i>聚合：OTel SDK<i>｜</i>调度：agent 的 reader</div>
+
+  <p>这就是你项目最可能落在的形态：<strong>Micrometer 的名字，OTel 的管道</strong>。桥（<code>opentelemetry-instrumentation-micrometer-1.5</code>）在 agent 里，默认关闭，必须显式打开。</p>
+
+  <div class="flow">
+    <div class="fnode mm"><b>MeterRegistry</b><span>registry.timer().record()</span></div>
+    <div class="fnode mm"><b>OpenTelemetryMeterRegistry</b><span>把 Meter 转发成 OTel instrument</span></div>
+    <div class="fnode ot"><b>SdkMeterProvider</b><span>与 M1 共用同一个 reader</span></div>
+    <div class="fnode ex"><b>OtlpGrpcExporter</b><span>4317，和 trace 同一个出口</span></div>
+    <div class="fnode ex"><b>Collector</b><span>名字仍是点分复数</span></div>
+  </div>
+
+  <h3>七问逐项</h3>
+
+  <table>
+    <thead><tr><th>#</th><th>问题</th><th>答案</th><th>依据 / 怎么看</th></tr></thead>
+    <tbody>
+      <tr><td class="num">①</td><td class="q">埋点 API / 注解是谁</td><td><b>Micrometer</b>：<code>MeterRegistry</code>、<code>@Timed</code>、<code>@Counted</code>、<code>@Observed</code>。桥认这套注解</td><td>代码里能看到 <code>registry.timer(...)</code></td></tr>
+      <tr><td class="num">②</td><td class="q">谁聚合与缓冲</td><td><b>OTel SDK</b>。Micrometer 的 <code>Meter</code> 变成转发壳，<code>record()</code> 直接落到 instrument，聚合在 <code>MetricStorage</code><span class="badge mid">推定</span></td><td>证据：导出节奏跟着 <code>otel.metric.export.interval</code> 变，不跟 <code>management.metrics.export.step</code> 变</td></tr>
+      <tr><td class="num">③</td><td class="q">谁定义语义与数据模型</td><td><b>语义是 Micrometer，模型是 OTel</b>。名字、tag 来自 <code>Meter.Id</code>（全字符串）；封装成 <code>MetricData</code> 时 tag 只能当字符串属性</td><td>看名字是复数 <code>requests</code> 就是它</td></tr>
+      <tr><td class="num">④</td><td class="q">pull 还是 push</td><td><b>push</b></td><td>4317 有连接</td></tr>
+      <tr><td class="num">⑤</td><td class="q">谁真正提供这个能力</td><td><b>agent 内置的 OTel SDK</b>，不是 Micrometer 的 <code>PushMeterRegistry</code></td><td>所以 <code>management.metrics.export.step</code> 对这条链无效</td></tr>
+      <tr><td class="num">⑥</td><td class="q">编码（wire）</td><td><b>OTel proto</b></td><td>与 M1 完全一致，抓包分不出来</td></tr>
+      <tr><td class="num">⑦</td><td class="q">失败时谁兜底</td><td><b>同 M1</b>：丢弃 + warn</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h3>最小可复现配置</h3>
+
+<pre><code># 在 M1 的全套参数上，只多这一行
+-Dotel.instrumentation.micrometer.enabled=true</code></pre>
+
+  <h3>三个坑</h3>
+
+  <div class="cards">
+    <div class="card bad">
+      <div class="tag">坑 1 · 调错了旋钮</div>
+      <p>改 <code>management.metrics.export.step=10s</code> 毫无反应，因为调度权在 agent 的 reader。要改周期只能动 <code>otel.metric.export.interval</code>。</p>
+      <p>这条小规则非常好用：<strong>改 step 没反应 = M2；改 interval 没反应 = M3/M4。</strong></p>
+    </div>
+    <div class="card bad">
+      <div class="tag">坑 2 · 分布配置被架空</div>
+      <p>Micrometer 的 <code>percentiles-histogram</code>、<code>slo</code>、<code>percentiles</code> 三项，在桥上是否能原样生效取决于桥版本——OTel 侧的 <code>View</code> 与 Micrometer 的 <code>DistributionStatisticConfig</code> 都可能定义桶边界。</p>
+      <p>判定方法：看导出点的 <code>explicit_bounds</code> 是否等于你配的 SLO 值。</p>
+    </div>
+    <div class="card bad">
+      <div class="tag">坑 3 · 类型降级</div>
+      <p>Micrometer 的 tag 只有 <code>String</code>。OTel semconv 里 <code>http.response.status_code</code> 是 int，过桥后变字符串，后端按数值范围过滤会失效。</p>
+      <p><code>LongTaskTimer</code> 在 OTel 里没有对等概念，只能降级或 no-op。</p>
+    </div>
+  </div>
+
+  <div class="verdict">
+    <b>一句话记住 M2：</b>命名权在 Micrometer，调度权在 OTel。这两件事分开归不同的库管，是它所有配置困惑的根源。
+  </div>
+
+  <!-- ============ 07 M3 ============ -->
+  <h2 id="m3"><span class="num">07</span>M3 OtlpMeterRegistry</h2>
+
+  <div class="mtag"><b>M3</b><i>｜</i>名字：复数 requests<i>｜</i>出口：4318 HTTP<i>｜</i>聚合：Micrometer step<i>｜</i>调度：PushMeterRegistry</div>
+
+  <p>这是 Spring Boot 自带的 OTLP 指标出口，<strong>不需要 agent</strong>。它把「Micrometer 的 step 缓冲」和「OTel 的 protobuf 编码」拼在一起，所以既不是纯 Micrometer，也不是纯 OTel。</p>
+
+  <div class="flow">
+    <div class="fnode mm"><b>MeterRegistry</b><span>同一行代码</span></div>
+    <div class="fnode mm"><b>OtlpMeterRegistry</b><span>extends PushMeterRegistry</span></div>
+    <div class="fnode mm"><b>StepTimer</b><span>只存当前 step 的增量</span></div>
+    <div class="fnode ex"><b>HttpUrlConnectionSender</b><span>HTTP/protobuf，唯一支持的传输</span></div>
+    <div class="fnode ex"><b>Collector :4318</b><span>/v1/metrics</span></div>
+  </div>
+
+  <h3>七问逐项</h3>
+
+  <table>
+    <thead><tr><th>#</th><th>问题</th><th>答案</th><th>依据 / 怎么看</th></tr></thead>
+    <tbody>
+      <tr><td class="num">①</td><td class="q">埋点 API / 注解是谁</td><td><b>Micrometer</b>，与 M2 完全相同</td><td>换形态不用改业务代码，这点容易让人误以为「配置换了，本质没变」</td></tr>
+      <tr><td class="num">②</td><td class="q">谁聚合与缓冲</td><td><b>Micrometer</b>：<code>StepMeterRegistry</code> 的 <code>StepTimer</code>/<code>StepCounter</code>，只保存当前 step 的增量，<code>StepClock</code> 对齐到 step 边界</td><td>数据点时间戳卡在整分</td></tr>
+      <tr><td class="num">③</td><td class="q">谁定义语义与数据模型</td><td><b>语义 Micrometer，模型 OTel</b>。名字用 <code>NamingConvention.dot</code> 原样保留点分，unit 放独立字段；再经 <code>OtlpMetricConverter</code> 转成 <code>MetricData</code></td><td>OTLP 里名字是 <code>http.server.requests</code>，不是下划线</td></tr>
+      <tr><td class="num">④</td><td class="q">pull 还是 push</td><td><b>push</b>，HTTP/protobuf，<b>只支持 4318</b>，没有 gRPC 实现</td><td>这是判断「指标不可能走 4317」的硬依据</td></tr>
+      <tr><td class="num">⑤</td><td class="q">谁真正提供这个能力</td><td><b>Micrometer</b>：<code>PushMeterRegistry</code> 的单线程调度器 + <code>HttpUrlConnectionSender</code></td><td>线程名 <code>micrometer-otlp-metrics-publisher</code></td></tr>
+      <tr><td class="num">⑥</td><td class="q">编码（wire）</td><td><b>OTel proto</b>（依赖 <code>opentelemetry-proto</code>，但<b>不含 OTel SDK</b>）</td><td>这是它最容易被误解的地方：有 proto 不等于有 SDK</td></tr>
+      <tr><td class="num">⑦</td><td class="q">失败时谁兜底</td><td><b>无重试</b>。sender 失败只 warn，<code>step</code> 结束即清空 → <b>丢一次就是一个永久的空洞</b></td><td>cumulative 能自愈，delta 不能</td></tr>
+    </tbody>
+  </table>
+
+  <h3>最小可复现配置</h3>
+
+<pre><code># 依赖
+implementation 'io.micrometer:micrometer-registry-otlp'
+
+# 配置（jar 在 classpath 上时默认启用，默认 url 就指向 4318）
+management.otlp.metrics.export.url=http://collector:4318/v1/metrics
+management.otlp.metrics.export.step=1m</code></pre>
+
+  <h3>最容易被忽略的一点：delta 语义让丢批不可逆</h3>
+
+  <p><code>StepMeterRegistry</code> 每个 step 结束就把计数清零，导出的点代表「这一分钟发生了多少次」，而不是「累计多少次」。好处是后端不用做差分，坏处是<strong>这一分钟没发出去，这一分钟就永远缺了</strong>。</p>
+
+  <p>对比 M1/M2 的 cumulative：中断三分钟后恢复，下一批点会带上完整累计值，曲线只是中间有个平台，用 <code>rate()</code> 能自动抹平。所以「换传输方式」不只是换端口，<strong>故障语义也跟着换了</strong>。</p>
+
+  <!-- ============ 08 M4 ============ -->
+  <h2 id="m4"><span class="num">08</span>M4 Prometheus 直出</h2>
+
+  <div class="mtag"><b>M4</b><i>｜</i>名字：复数 + <code>_max</code><i>｜</i>出口：应用端口<i>｜</i>聚合：写入即累加<i>｜</i>调度：没有，谁抓谁触发</div>
+
+  <p>最古老也最稳的一种：应用只把内存里的状态序列化成一个 HTTP 响应，抓不抓是别人的事。<strong>「pull」这个能力根本不在应用里。</strong></p>
+
+  <div class="flow">
+    <div class="fnode mm"><b>MeterRegistry</b><span>同一行代码</span></div>
+    <div class="fnode mm"><b>PrometheusMeterRegistry</b><span>写入时直接累加，无缓冲</span></div>
+    <div class="fnode mm"><b>scrape()</b><span>序列化成文本，在抓取线程里做</span></div>
+    <div class="fnode ex"><b>GET /actuator/prometheus</b><span>被动端点</span></div>
+    <div class="fnode ex"><b>Prometheus scraper</b><span>它发起连接、它定时、它重试</span></div>
+  </div>
+
+  <h3>七问逐项</h3>
+
+  <table>
+    <thead><tr><th>#</th><th>问题</th><th>答案</th><th>依据 / 怎么看</th></tr></thead>
+    <tbody>
+      <tr><td class="num">①</td><td class="q">埋点 API / 注解是谁</td><td><b>Micrometer</b></td><td>—</td></tr>
+      <tr><td class="num">②</td><td class="q">谁聚合与缓冲</td><td><b>Micrometer</b>，写入即累加，<b>没有 step 缓冲</b>；<code>scrape()</code> 时才做文本序列化</td><td>应用侧没有后台发送线程</td></tr>
+      <tr><td class="num">③</td><td class="q">谁定义语义与数据模型</td><td><b>Micrometer</b> + <code>PrometheusNamingConvention</code> → Prometheus 文本模型（<code>_bucket</code>/<code>le</code>/<code>_count</code>/<code>_sum</code>/<code>_max</code>）</td><td><code>_max</code> 是这条链的独家指纹</td></tr>
+      <tr><td class="num">④</td><td class="q">pull 还是 push</td><td><b>pull</b></td><td>应用侧 <code>ss -tnp</code> 看不到任何出站连接</td></tr>
+      <tr><td class="num">⑤</td><td class="q">谁真正提供这个能力</td><td><b>Prometheus 的 scraper</b>。应用只提供「把堆里的状态变成一个 HTTP 响应」</td><td>所以「Micrometer 支持 pull」是 shorthand，不是事实</td></tr>
+      <tr><td class="num">⑥</td><td class="q">编码（wire）</td><td><b>Micrometer 的 <code>ExpositionFormats</code></b>：Prometheus 文本 0.0.4 或 OpenMetrics</td><td><code>curl</code> 一下就能看到明文</td></tr>
+      <tr><td class="num">⑦</td><td class="q">失败时谁兜底</td><td><b>无失败可言</b>。没有连接可断；抓不到就是数据缺口，应用完全无感</td><td>后端看 <code>up=0</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>最小可复现配置</h3>
+
+<pre><code>implementation 'org.springframework.boot:spring-boot-starter-actuator'
+implementation 'io.micrometer:micrometer-registry-prometheus'
+
+management.endpoints.web.exposure.include=health,prometheus,metrics</code></pre>
+
+  <h3>为什么它的「无依赖」是优点也是缺点</h3>
+
+  <div class="cards">
+    <div class="card good">
+      <div class="tag">优点</div>
+      <p>零出站连接、零后台线程、零重试逻辑。后端整个挂掉，应用一点感觉都没有。这是五种形态里<strong>唯一不会因为观测设施故障而影响业务</strong>的一种。</p>
+    </div>
+    <div class="card neutral">
+      <div class="tag">缺点</div>
+      <p>数据模型停在 Prometheus 世界：没有 Resource（服务身份靠静态标签）、没有 exemplar（除非显式开 OpenMetrics）、没有属性类型。跨信号关联只能靠 <code>trace_id</code> 标签硬塞。</p>
+    </div>
+  </div>
+
+  <!-- ============ 09 M5 ============ -->
+  <h2 id="m5"><span class="num">09</span>M5 并存与双写</h2>
+
+  <div class="mtag"><b>M5</b><i>｜</i>两种子型，两种症状<i>｜</i>共同点：同一份业务被记了两遍</div>
+
+  <p>「多配一条路更保险」是最常见的错误直觉。观测数据和数据库不一样：<strong>重复采集不会带来冗余保护，只会带来重复计数。</strong>而且两种子型的症状完全不同，得分开处理。</p>
+
+  <h3>M5a：M2 + M3，同名不同源</h3>
+
+  <p>桥打开了，<code>micrometer-registry-otlp</code> 也在 classpath 上。两套聚合器都活着，同一行 <code>record()</code> 被记了两笔账，各自从 4317 和 4318 发出去。</p>
+
+  <table>
+    <thead><tr><th>维度</th><th>4317 那条（M2）</th><th>4318 那条（M3）</th></tr></thead>
+    <tbody>
+      <tr><td>聚合</td><td>OTel SDK，cumulative</td><td>Micrometer step，delta</td></tr>
+      <tr><td>节奏</td><td>启动起算，不对齐</td><td>整分对齐</td></tr>
+      <tr><td>名字</td><td><code>http.server.requests</code></td><td><code>http.server.requests</code></td></tr>
+      <tr><td>trace 关联</td><td>可能有 exemplar</td><td>无</td></tr>
+    </tbody>
+  </table>
+
+  <p>到了 Collector 转 Prometheus 之后，两条流变成<strong>同名、同标签、不同时间戳</strong>的样本。Prometheus 对同一 series 同一时间戳的两个样本会报 <code>duplicate sample for timestamp</code> 并拒收后到的那条，而不是覆盖——于是你看到的是「有的点来自这条链，有的来自那条链」，图上出现不合逻辑的台阶。</p>
+
+  <div class="callout warn">
+    <span class="label">比重复更隐蔽的一种</span>
+    <p>如果桥接管了全局 registry，<code>OtlpMeterRegistry</code> 可能变成<strong>孤儿 bean</strong>：它还在容器里、还占着调度线程和内存，但永远收不到数据。这种情况下你看不到重复，只在 <code>jstack</code> 里看到一条空转的 <code>micrometer-otlp-metrics-publisher</code> 线程。</p>
+  </div>
+
+  <h3>M5b：M1 + M2，两套插桩各记一份</h3>
+
+  <p>agent 自己的 servlet 插桩没关，桥又开了。此时面板上会同时出现：</p>
+
+  <div class="cards">
+    <div class="card bad">
+      <div class="tag">semconv 那一族（M1 产出）</div>
+      <p><code>http_server_request_duration_seconds_count</code><br><code>http_server_request_duration_seconds_bucket</code></p>
+    </div>
+    <div class="card bad">
+      <div class="tag">Micrometer 那一族（M2 产出）</div>
+      <p><code>http_server_requests_seconds_count</code><br><code>http_server_requests_seconds_bucket</code></p>
+    </div>
+  </div>
+
+  <p><strong>这不是「重复」，是两倍。</strong>两族数字都自洽、都单调、都能算 QPS，但互相对不上。谁先被画进面板，谁就成了「事实」。排查这类问题的成本极高，因为两边看都「没毛病」。</p>
+
+  <div class="verdict">
+    <b>一条快速自检：</b>在 Prometheus 里 <code>count by (__name__)({__name__=~"http_server_re.*"})</code>。如果返回两个指标名，就是 M5b。
+  </div>
+
+  <!-- ============ 10 ============ -->
+  <h2 id="matrix"><span class="num">10</span>七问总表</h2>
+
+  <p>把五节压缩成一张表。横向读是「某个环节在不同形态下的归属」，纵向读是「某个形态的完整责任链」。</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:92px">形态</th>
+        <th>① 埋点 API</th>
+        <th>② 聚合 / 缓冲</th>
+        <th>③ 语义 / 模型</th>
+        <th>④ 方式</th>
+        <th>⑤ 能力归属</th>
+        <th>⑥ wire</th>
+        <th>⑦ 失败兜底</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>M1</b></td>
+        <td>无（插桩）</td>
+        <td>OTel SDK<br><span style="color:#8b949e">cumulative</span></td>
+        <td>OTel semconv</td>
+        <td>push<br>4317</td>
+        <td>agent 的 SDK</td>
+        <td>OTel proto</td>
+        <td>丢弃 + warn</td>
+      </tr>
+      <tr>
+        <td><b>M2</b></td>
+        <td>Micrometer</td>
+        <td>OTel SDK<br><span style="color:#8b949e">复用同一 reader</span></td>
+        <td>Micrometer 语义<br>+ OTel 模型</td>
+        <td>push<br>4317</td>
+        <td>agent 的 SDK</td>
+        <td>OTel proto</td>
+        <td>丢弃 + warn</td>
+      </tr>
+      <tr>
+        <td><b>M3</b></td>
+        <td>Micrometer</td>
+        <td>Micrometer step<br><span style="color:#8b949e">delta，整分对齐</span></td>
+        <td>Micrometer 语义<br>+ OTel 模型</td>
+        <td>push<br>4318</td>
+        <td><b>Micrometer</b><br><span style="color:#8b949e">PushMeterRegistry</span></td>
+        <td>OTel proto</td>
+        <td>不重试<br><b>永久空洞</b></td>
+      </tr>
+      <tr>
+        <td><b>M4</b></td>
+        <td>Micrometer</td>
+        <td>Micrometer<br><span style="color:#8b949e">写入即累加</span></td>
+        <td>Micrometer<br>+ Prometheus 文本</td>
+        <td><b>pull</b><br>应用端口</td>
+        <td><b>Prometheus scraper</b></td>
+        <td>文本 / OpenMetrics</td>
+        <td>无失败可言</td>
+      </tr>
+      <tr>
+        <td><b>M5a</b></td>
+        <td>Micrometer</td>
+        <td>两套（cum + step）</td>
+        <td>同名不同源</td>
+        <td>push ×2</td>
+        <td>两套</td>
+        <td>OTel proto</td>
+        <td>两条都在丢</td>
+      </tr>
+      <tr>
+        <td><b>M5b</b></td>
+        <td>两套</td>
+        <td>两套</td>
+        <td>单数 + 复数并存</td>
+        <td>push ×2</td>
+        <td>两套</td>
+        <td>OTel proto</td>
+        <td>两条都在丢</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>四个反直觉点</h3>
+
+  <ol>
+    <li><b>⑤ 在 M2 上的答案不是 Micrometer。</b> 虽然是 Micrometer 的 OTLP 数据，push 的调度能力却来自 OTel SDK。所以 <code>management.metrics.export.step</code> 管不着它。</li>
+    <li><b>④ 不是「应用的能力」。</b> pull 和 push 描述的是<em>谁发起</em>，不是<em>应用支持什么</em>。M4 里应用只会「响应」，发起方是 scraper。</li>
+    <li><b>③ 在 M2/M3 会分裂成两半。</b> 语义（名字）是 Micrometer 的，数据模型（<code>MetricData</code>）是 OTel 的。这就是为什么「上了 OTLP」不等于「符合 semconv」。</li>
+    <li><b>⑦ 决定 SLA，且五种都不落盘。</b> 想要「不丢」，只能靠 Collector 的 <code>sending_queue</code> + <code>file_storage</code> 做持久化队列，应用侧做不到。</li>
+  </ol>
+
+  <!-- ============ 11 ============ -->
+  <h2 id="naming"><span class="num">11</span>名字变形链：为什么会撞名</h2>
+
+  <p>M2、M3、M4 三条完全不同的路径，最终在 Prometheus 里产出<strong>同一个字符串</strong>。不是巧合，是两套独立实现的命名规则恰好等价。</p>
+
+  <figure>
+    <svg viewBox="0 0 1400 540" role="img" aria-label="三条命名变形链最终汇聚到同一个指标名">
+      <defs>
+        <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/>
+        </marker>
+      </defs>
+
+      <text x="40" y="40" font-size="12" fill="#9aa1ab" letter-spacing="0.06em">起点（进程内）</text>
+      <text x="440" y="40" font-size="12" fill="#9aa1ab" letter-spacing="0.06em">第一次变形</text>
+      <text x="800" y="40" font-size="12" fill="#9aa1ab" letter-spacing="0.06em">第二次变形</text>
+      <text x="1090" y="40" font-size="12" fill="#9aa1ab" letter-spacing="0.06em">Prometheus 里的样子</text>
+
+      <!-- 链 M4 -->
+      <g>
+        <rect x="34" y="86" width="290" height="72" rx="8" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="52" y="110" font-size="10.5" fill="#8b949e">M4 · Meter.Id</text>
+        <text x="52" y="132" font-size="12.5" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">http.server.requests</text>
+        <text x="52" y="149" font-size="10.5" fill="#6b7280">Timer，baseUnit = seconds</text>
+
+        <line x1="328" y1="122" x2="386" y2="122" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="390" y="86" width="330" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="408" y="110" font-size="10.5" fill="#8b949e">PrometheusNamingConvention</text>
+        <text x="408" y="132" font-size="11.5" fill="#1f2937">点 → 下划线，Timer 补 _seconds</text>
+        <text x="408" y="149" font-size="10.5" fill="#6b7280">发生在注册期，只做字符替换</text>
+
+        <line x1="724" y1="122" x2="782" y2="122" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="786" y="86" width="270" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="804" y="110" font-size="10.5" fill="#8b949e">scrape() 序列化</text>
+        <text x="804" y="132" font-size="12" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">http_server_requests</text>
+        <text x="804" y="149" font-size="10.5" fill="#6b7280">_seconds</text>
+
+        <line x1="1060" y1="122" x2="1104" y2="122" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="1108" y="82" width="260" height="82" rx="8" fill="#f2f8ee" stroke="#c9e0b8"/>
+        <text x="1126" y="104" font-size="11" font-family="ui-monospace,Consolas,monospace" fill="#27500a">..._bucket / _count</text>
+        <text x="1126" y="124" font-size="11" font-family="ui-monospace,Consolas,monospace" fill="#27500a">..._sum</text>
+        <text x="1126" y="146" font-size="11.5" font-weight="600" fill="#a35a11">..._max ← 只有这里有</text>
+      </g>
+
+      <!-- 链 M3 -->
+      <g>
+        <rect x="34" y="200" width="290" height="72" rx="8" fill="#eef4fb" stroke="#b5d4f4"/>
+        <text x="52" y="224" font-size="10.5" fill="#8b949e">M3 · Meter.Id</text>
+        <text x="52" y="246" font-size="12.5" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">http.server.requests</text>
+        <text x="52" y="263" font-size="10.5" fill="#6b7280">完全相同的对象</text>
+
+        <line x1="328" y1="236" x2="386" y2="236" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="390" y="200" width="330" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="408" y="224" font-size="10.5" fill="#8b949e">NamingConvention.dot</text>
+        <text x="408" y="246" font-size="11.5" fill="#1f2937">名字原样保留点分</text>
+        <text x="408" y="263" font-size="10.5" fill="#6b7280">unit 走独立字段 "s"，不进名字</text>
+
+        <line x1="724" y1="236" x2="782" y2="236" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="786" y="200" width="270" height="72" rx="8" fill="#fdf8f1" stroke="#e8d3b3"/>
+        <text x="804" y="224" font-size="10.5" fill="#8b949e">Collector prometheus exporter</text>
+        <text x="804" y="246" font-size="11.5" fill="#1f2937">点 → 下划线，补单位后缀</text>
+        <text x="804" y="263" font-size="10.5" fill="#6b7280">这是第二次变形，独立实现</text>
+
+        <line x1="1060" y1="236" x2="1104" y2="236" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="1108" y="196" width="260" height="82" rx="8" fill="#f2f8ee" stroke="#c9e0b8"/>
+        <text x="1126" y="218" font-size="11" font-family="ui-monospace,Consolas,monospace" fill="#27500a">http_server_requests</text>
+        <text x="1126" y="238" font-size="11" font-family="ui-monospace,Consolas,monospace" fill="#27500a">_seconds_bucket / _count</text>
+        <text x="1126" y="260" font-size="11.5" fill="#6b7280">无 _max，但有 otel_scope_name</text>
+      </g>
+
+      <!-- 链 M1 -->
+      <g>
+        <rect x="34" y="314" width="290" height="72" rx="8" fill="#f1faf7" stroke="#b9dfd5"/>
+        <text x="52" y="338" font-size="10.5" fill="#8b949e">M1 · InstrumentDescriptor</text>
+        <text x="52" y="360" font-size="12" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">http.server.request.duration</text>
+        <text x="52" y="377" font-size="10.5" fill="#6b7280">单数，名字里带 duration</text>
+
+        <line x1="328" y1="350" x2="386" y2="350" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="390" y="314" width="330" height="72" rx="8" fill="#fff" stroke="#dbe3ec"/>
+        <text x="408" y="338" font-size="10.5" fill="#8b949e">OTLP 导出</text>
+        <text x="408" y="360" font-size="11.5" fill="#1f2937">name 原样，unit = "s"</text>
+        <text x="408" y="377" font-size="10.5" fill="#6b7280">semconv 规定，不随后端变</text>
+
+        <line x1="724" y1="350" x2="782" y2="350" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="786" y="314" width="270" height="72" rx="8" fill="#fdf8f1" stroke="#e8d3b3"/>
+        <text x="804" y="338" font-size="10.5" fill="#8b949e">Collector prometheus exporter</text>
+        <text x="804" y="360" font-size="11.5" fill="#1f2937">同一套末端规则</text>
+        <text x="804" y="377" font-size="10.5" fill="#6b7280">所以 M1 也走这套</text>
+
+        <line x1="1060" y1="350" x2="1104" y2="350" stroke="#8b949e" marker-end="url(#ar4)"/>
+
+        <rect x="1108" y="310" width="260" height="82" rx="8" fill="#f7fbfa" stroke="#b9dfd5"/>
+        <text x="1126" y="330" font-size="9.8" font-family="ui-monospace,Consolas,monospace" fill="#0f7a63">http_server_request_</text>
+        <text x="1141" y="347" font-size="9.8" font-family="ui-monospace,Consolas,monospace" fill="#0f7a63">duration_seconds_bucket</text>
+        <text x="1126" y="374" font-size="11.5" fill="#6b7280">唯一能一眼认出的形态</text>
+      </g>
+
+      <!-- 汇聚说明 -->
+      <rect x="34" y="424" width="1334" height="86" rx="10" fill="#fdf7ef" stroke="#e8d3b3"/>
+      <text x="56" y="450" font-size="12.5" font-weight="600" fill="#a35a11">结论：M2 / M3 / M4 三条链的产物是同一个字符串</text>
+      <text x="56" y="474" font-size="11.5" fill="#5a6472">因为 Micrometer 的 PrometheusNamingConvention 与 OTel 的 prometheus exporter 各自实现了一遍「点转下划线 + 补单位后缀」，两次等价，所以撞名。</text>
+      <text x="56" y="496" font-size="11.5" fill="#5a6472">要区分只能靠三个附加信号：<tspan font-weight="600" fill="#1f2937">_max 序列</tspan>（M4 有）、<tspan font-weight="600" fill="#1f2937">otel_scope_name 标签</tspan>（M2/M3 有）、<tspan font-weight="600" fill="#1f2937">时间戳是否整分对齐</tspan>（M3 对齐）。</text>
+    </svg>
+    <figcaption>图 4 · 命名变形链。M1 在名字层面就分开了，M2/M3/M4 只能靠附加信号区分。</figcaption>
+  </figure>
+
+  <!-- ============ 12 ============ -->
+  <h2 id="triage"><span class="num">12</span>从症状反推形态</h2>
+
+  <p>实务里很少从零判断，多是从一个怪现象开始倒查。下面这张表按「症状 → 最可能形态 → 一条确认命令」组织。</p>
+
+  <table>
+    <thead><tr><th style="width:250px">症状</th><th style="width:120px">最可能</th><th>一条确认</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>面板上单数、复数两族指标并存，QPS 看着翻倍</td>
+        <td><b>M5b</b></td>
+        <td><code>count by (__name__)({__name__=~"http_server_re.*"})</code></td>
+      </tr>
+      <tr>
+        <td>有 <code>_max</code>，但没有 <code>service_name</code> 标签</td>
+        <td><b>M4</b></td>
+        <td><code>curl -s app:8080/actuator/prometheus | grep _max</code></td>
+      </tr>
+      <tr>
+        <td>有 <code>service_name</code>，有 <code>otel_scope_name</code>，无 <code>_max</code>，时间戳卡整分</td>
+        <td><b>M3</b></td>
+        <td><code>mvn dependency:tree -Dincludes=io.micrometer:micrometer-registry-otlp</code></td>
+      </tr>
+      <tr>
+        <td>同上，但时间戳不整分（从启动时刻起算）</td>
+        <td><b>M2</b></td>
+        <td><code>ps -ef | grep otel.instrumentation.micrometer</code></td>
+      </tr>
+      <tr>
+        <td>改了 <code>management.metrics.export.step</code> 毫无反应</td>
+        <td><b>M2</b></td>
+        <td>改 <code>otel.metric.export.interval</code> 试试，有反应即确认</td>
+      </tr>
+      <tr>
+        <td><code>/actuator/prometheus</code> 404 或返回空</td>
+        <td><b>M2</b></td>
+        <td>说明全局 registry 被接管，<code>PrometheusMeterRegistry</code> 已不在位</td>
+      </tr>
+      <tr>
+        <td><code>/actuator/metrics</code> 有数，后端一条没有</td>
+        <td><b>M0 故障态</b></td>
+        <td>看 Collector 的 <code>metric_points</code> 是否为 0；再看 <code>otel.metrics.exporter</code> 是否被设成 <code>none</code></td>
+      </tr>
+      <tr>
+        <td>页面有台阶状断点，某些分钟的数据明显来自另一条链</td>
+        <td><b>M5a</b></td>
+        <td><code>ss -tnp | grep -E ':(4317|4318)'</code>，两个都 ESTABLISHED 即确认</td>
+      </tr>
+      <tr>
+        <td>直方图桶边界和 <code>slo</code> 配的不一致</td>
+        <td><b>M2</b></td>
+        <td>看导出点的 <code>explicit_bounds</code> 是否等于配置的 SLO 值</td>
+      </tr>
+      <tr>
+        <td><code>jstack</code> 里有一条空转的 <code>micrometer-otlp-metrics-publisher</code></td>
+        <td><b>M5a（孤儿 bean）</b></td>
+        <td>看 <code>/actuator/beans</code> 里 <code>OtlpMeterRegistry</code> 是否还有实例</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>一条通用的收口命令</h3>
+
+  <p>如果只想跑一条命令拿到最多信息，用这个：</p>
+
+<pre><code>curl -s localhost:8080/actuator/prometheus \
+  | grep -E '^http_server_re' \
+  | awk -F'{' '{print $1}' | sort -u</code></pre>
+
+  <p>输出会直接告诉你「有哪几族名字」，M5b 一眼可见；再配合 <code>grep _max</code> 就能定 M4。</p>
+
+  <!-- ============ 13 ============ -->
+  <h2 id="choice"><span class="num">13</span>切换与选型</h2>
+
+  <p>五种形态之间可以互转，但<strong>每次转换都会改变指标名或时间戳语义</strong>，历史数据无法直接接续。所以切换前必须算清「面板要改多少、告警要重配多少」。</p>
+
+  <table>
+    <thead><tr><th style="width:130px">从 → 到</th><th>动作</th><th>名字变不变</th><th>会断多久</th><th>主要代价</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>M4 → M2</td>
+        <td>加 agent + 开桥，去掉 prometheus registry</td>
+        <td><b>不变</b>（都是复数）</td>
+        <td>无断档</td>
+        <td>失去 <code>_max</code>；<code>scrape</code> 改 <code>push</code>，采集变成拉→推</td>
+      </tr>
+      <tr>
+        <td>M2 → M1</td>
+        <td>逐步删掉 Micrometer 埋点，改用 <code>getMeter()</code></td>
+        <td><b>全变</b>（复数→单数，加 duration）</td>
+        <td>需双跑一段时间</td>
+        <td>面板、告警、SLO 全要重写；桶边界要按 semconv 重配</td>
+      </tr>
+      <tr>
+        <td>M2 → M3</td>
+        <td>关桥，加 <code>micrometer-registry-otlp</code></td>
+        <td>不变</td>
+        <td>无断档</td>
+        <td>temporality 从 cumulative 变 delta，<b>丢批不可自愈</b></td>
+      </tr>
+      <tr>
+        <td>M5a → 任一</td>
+        <td>关掉其中一条</td>
+        <td>视保留哪条</td>
+        <td>无</td>
+        <td>先确认哪条是「主」，别把有 exemplar 的那条关了</td>
+      </tr>
+      <tr>
+        <td>M5b → 任一</td>
+        <td>关掉 agent 的 servlet 指标插桩，或关桥</td>
+        <td>视保留哪族</td>
+        <td>无</td>
+        <td>关插桩要写 <code>-Dotel.instrumentation.servlet.enabled=false</code> 之类的粒度开关，不是全关</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>选型：一句话建议</h3>
+
+  <div class="cards">
+    <div class="card good">
+      <div class="tag">已经用 agent 了</div>
+      <p><b>选 M2。</b> 保留 Micrometer 的埋点习惯，让 agent 的 SDK 负责出口。别再加 <code>micrometer-registry-otlp</code>，那是 M5a 的起点。</p>
+    </div>
+    <div class="card good">
+      <div class="tag">想彻底对齐 OTel</div>
+      <p><b>选 M1。</b> 新服务直接用 <code>getMeter()</code> + <code>@WithSpan</code>，不引入 Micrometer 的指标 API。代价是团队要学 semconv 的命名与单位。</p>
+    </div>
+    <div class="card neutral">
+      <div class="tag">没有 agent，纯 Boot</div>
+      <p><b>选 M3。</b> 一行依赖加一行 url 就够，不需要维护 agent 的启动参数。但记住它是 delta，网络抖动会留下永久空洞。</p>
+    </div>
+    <div class="card neutral">
+      <div class="tag">已有 Prometheus 体系</div>
+      <p><b>选 M4。</b> SLO、recording rule、告警规则都在 Prometheus 侧，硬迁到 OTLP 收益有限。想补链路关联，再单独上 trace。</p>
+    </div>
+  </div>
+
+  <h3>最后一句</h3>
+
+  <div class="callout rule">
+    <p>这套体系的复杂度不在于「有几种形态」，而在于<strong>形态可以静默共存</strong>。没有任何一种装配会在启动时报错说「你配了两条指标链」——它们只会安静地各发一份，等你在某天发现 QPS 翻倍时，才回头去找那张依赖树。</p>
+    <p>所以真正要养成的习惯不是记住五种形态，而是：<strong>任何一次观测配置变更，都要在 Collector 的 <code>metric_points</code> 上验证一次增减。</strong> 那是唯一不会说谎的计数器。</p>
+  </div>
+
+  <footer>
+    <p><b>相关文档</b></p>
+    <ul>
+      <li><code>观测体系.md</code> 3.1–3.2 — 形态判定的证据链与四层判别法</li>
+      <li><code>Micrometer&amp;OpenTelemetry.md</code> 4.x — 五种组合形态的依赖与进程边界；4.9 — 七问总表</li>
+      <li><code>Micrometer&amp;OpenTelemetry.md</code> 5.2 — 命名与单位的三次变形</li>
+      <li><code>分位数与直方图桶.html</code> — 桶边界与分位数的算法细节</li>
+    </ul>
+    <p style="margin-top:18px">2026-11-01 · 文中标注：<span class="badge ok">已核实</span> 源码或实测可确认 · <span class="badge mid">推定</span> 机制推理，附验证方法 · <span class="badge wait">待核对</span> 依赖具体版本</p>
+  </footer>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.outline a'));
+  var items = links.map(function (a) {
+    return { link: a, el: document.getElementById(a.getAttribute('href').slice(1)) };
+  }).filter(function (i) { return !!i.el; });
+  if (!items.length) return;
+  var aside = document.querySelector('.outline');
+  var current = -1;
+
+  function sync() {
+    var line = 140;
+    var idx = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].el.getBoundingClientRect().top <= line) idx = i;
+      else break;
+    }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      idx = items.length - 1;
+    }
+    if (idx === current) return;
+    current = idx;
+    links.forEach(function (a, i) { a.classList.toggle('active', i === idx); });
+    if (!aside || !aside.offsetParent) return;
+    var active = links[idx];
+    if (!active) return;
+    var box = active.getBoundingClientRect();
+    var ob = aside.getBoundingClientRect();
+    if (box.top < ob.top + 40 || box.bottom > ob.bottom - 20) {
+      aside.scrollTop += box.top - ob.top - ob.height / 2;
+    }
+  }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; sync(); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  window.addEventListener('hashchange', function () { setTimeout(sync, 80); });
+  sync();
+})();
+</script>
+</body>
+</html>

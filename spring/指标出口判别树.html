@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指标出口判别树：每种分支在 agent + Logback 体系里的后果</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:#fff;color:#14181f;font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  .shell{max-width:1700px;margin:0 auto;padding:0 34px;display:grid;grid-template-columns:232px minmax(0,1fr);gap:44px}
+  .page{min-width:0;padding:60px 0 120px}
+  .outline{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:64px 0 40px;font-size:13px;scrollbar-width:thin}
+  .outline::-webkit-scrollbar{width:6px}
+  .outline::-webkit-scrollbar-thumb{background:#e6e8eb;border-radius:3px}
+  .outline-title{font-size:11px;letter-spacing:.16em;color:#9aa1ab;margin-bottom:12px}
+  .outline ol{list-style:none;margin:0;padding:0;border-left:1px solid #e6e8eb}
+  .outline li{margin:0}
+  .outline .lvl1+.lvl1{margin-top:4px}
+  .outline a{display:block;margin-left:-1px;padding:5px 8px 5px 12px;border-left:2px solid transparent;color:#6b7280;text-decoration:none;line-height:1.5;transition:color .15s,border-color .15s}
+  .outline a:hover{color:#1a5fb4}
+  .outline .lvl1 a{font-size:13px;color:#454d59}
+  .outline .lvl1 .o-num{color:#a8aeb8;font-variant-numeric:tabular-nums;margin-right:6px;font-size:12px}
+  .outline a.active{color:#1a5fb4;border-left-color:#1a5fb4;font-weight:500}
+  .outline .lvl1 a.active .o-num{color:#7fa8db}
+  .kicker{font-size:12px;letter-spacing:.14em;color:#8b949e;text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:30px;line-height:1.3;margin:0 0 14px;font-weight:600;letter-spacing:-.01em}
+  .lede{font-size:16px;color:#4b5563;margin:0 0 18px;max-width:980px}
+  .meta{font-size:13px;color:#8b949e;padding-bottom:22px;border-bottom:1px solid #e6e8eb}
+  .meta b{color:#4b5563;font-weight:500}
+  .toc{background:#f7f8fa;border:1px solid #e6e8eb;border-radius:12px;padding:18px 24px;margin:32px 0 8px}
+  .toc-title{font-size:12px;letter-spacing:.1em;color:#8b949e;margin-bottom:10px}
+  .toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+  .toc li{margin:4px 0;font-size:14px;break-inside:avoid}
+  .toc a{color:#1a5fb4;text-decoration:none}
+  .toc a:hover{text-decoration:underline}
+  h2{font-size:22px;margin:62px 0 18px;padding-bottom:10px;border-bottom:1px solid #e6e8eb;font-weight:600;scroll-margin-top:28px}
+  h2 .num{color:#b0b6bf;font-weight:500;margin-right:10px;font-variant-numeric:tabular-nums}
+  h3{font-size:16.5px;margin:36px 0 12px;font-weight:600;scroll-margin-top:28px}
+  h4{font-size:14.5px;margin:26px 0 10px;font-weight:600;color:#374151}
+  p{margin:0 0 16px;max-width:1020px}
+  ul,ol{margin:0 0 16px;padding-left:24px;max-width:1020px}
+  li{margin:6px 0}
+  strong{font-weight:600}
+  code{font-family:ui-monospace,SFMono-Regular,"JetBrains Mono",Consolas,monospace;font-size:.88em;background:#f2f4f6;padding:1px 5px;border-radius:4px;color:#0f172a}
+  pre{background:#f7f8fa;border:1px solid #e6e8eb;border-radius:10px;padding:15px 18px;overflow-x:auto;margin:20px 0}
+  pre code{background:none;padding:0;font-size:12.8px;line-height:1.72;color:#1f2937}
+  table{width:100%;border-collapse:collapse;margin:22px 0;font-size:13.5px}
+  th{background:#f7f8fa;text-align:left;font-weight:600;font-size:12.5px;color:#4b5563;padding:10px 13px;border:1px solid #e6e8eb;vertical-align:bottom}
+  td{padding:10px 13px;border:1px solid #eceef1;vertical-align:top;line-height:1.65}
+  tbody tr:nth-child(even){background:#fcfcfd}
+  td.num{color:#b0b6bf;font-variant-numeric:tabular-nums;width:32px;text-align:center}
+  td.q{width:150px;color:#1f2937;font-weight:500}
+  figure{margin:30px 0}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{font-size:13px;color:#6b7280;text-align:center;margin-top:12px;line-height:1.6}
+  .callout{border-left:3px solid #1a5fb4;background:#f4f8fd;padding:15px 20px;margin:24px 0;border-radius:0 8px 8px 0;font-size:14.5px;max-width:1020px}
+  .callout p:last-child{margin-bottom:0}
+  .callout.warn{border-color:#c2761a;background:#fdf7ef}
+  .callout.danger{border-color:#a32d2d;background:#fdf2f2}
+  .callout.rule{border-color:#b0b6bf;background:#f7f8fa}
+  .callout .label{display:block;font-size:12px;letter-spacing:.08em;color:#8b949e;margin-bottom:6px}
+  .verdict{border-left:3px solid #1a5fb4;background:#f4f8fd;padding:13px 18px;margin:18px 0;font-size:14.5px;border-radius:0 8px 8px 0;max-width:1020px}
+  .verdict b{color:#12447f}
+  .mtag{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:#4b5563;background:#f2f4f6;border-radius:100px;padding:4px 13px;margin-bottom:14px}
+  .mtag i{font-style:normal;color:#c0c5cc}
+  .badge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;margin-left:5px;font-weight:400;vertical-align:1px}
+  .badge.ok{background:#e7f2fd;color:#1a5fb4}
+  .badge.mid{background:#fdf3e3;color:#9a6314}
+  .badge.wait{background:#f0f1f3;color:#6b7280}
+  .flow{display:flex;flex-wrap:wrap;margin:22px 0;border:1px solid #e6e8eb;border-radius:10px;overflow:hidden;counter-reset:step}
+  .fnode{flex:1 1 0;min-width:156px;padding:11px 14px 13px;background:#fff}
+  .fnode:before{counter-increment:step;content:counter(step,decimal-leading-zero);display:block;font-size:10px;color:#c0c5cc;letter-spacing:.12em;margin-bottom:5px;font-variant-numeric:tabular-nums}
+  .fnode b{display:block;font-size:12.5px;font-weight:600;color:#1f2937;margin-bottom:3px;line-height:1.45}
+  .fnode span{display:block;font-size:11.5px;color:#6b7280;line-height:1.5}
+  .fnode.mm{background:#f5f8fd}
+  .fnode.ot{background:#f1faf7}
+  .fnode.ex{background:#fdf8f1}
+  .fnode.dead{background:#fdf2f2}
+  .fnode+.fnode{border-left:1px solid #e6e8eb}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0;max-width:1020px}
+  .card{border-radius:10px;padding:16px 20px}
+  .card .tag{font-size:11.5px;margin-bottom:6px}
+  .card p{font-size:13.5px;line-height:1.68;margin:0}
+  .card.bad{background:#fdf2f2;border:1px solid #f0c9c9}
+  .card.bad .tag{color:#a32d2d}
+  .card.bad p{color:#7c2222}
+  .card.good{background:#f2f8ee;border:1px solid #c9e0b8}
+  .card.good .tag{color:#3b6d11}
+  .card.good p{color:#27500a}
+  .card.neutral{background:#f7f8fa;border:1px solid #e6e8eb}
+  .card.neutral .tag{color:#4b5563}
+  .kv{display:grid;grid-template-columns:170px minmax(0,1fr);border:1px solid #e6e8eb;border-radius:10px;overflow:hidden;margin:20px 0;font-size:13.5px;max-width:1020px}
+  .kv>div{padding:10px 14px;border-bottom:1px solid #eceef1}
+  .kv>div:nth-child(2n+1){background:#f7f8fa;color:#4b5563;font-weight:500}
+  .kv>div:nth-last-child(-n+2){border-bottom:0}
+  footer{margin-top:80px;padding-top:22px;border-top:1px solid #e6e8eb;font-size:13px;color:#8b949e}
+  footer a{color:#1a5fb4;text-decoration:none}
+  footer li{margin:5px 0}
+  @media (max-width:1240px){.outline{display:none}.shell{grid-template-columns:minmax(0,1fr);padding:0 28px}}
+  @media (min-width:1241px){.toc{display:none}}
+  @media (max-width:680px){.shell{padding:0 18px}.page{padding:40px 0 80px}.toc ol{columns:1}h1{font-size:24px}.cards{grid-template-columns:1fr}.flow{flex-direction:column}.fnode+.fnode{border-left:0;border-top:1px solid #e6e8eb}.kv{grid-template-columns:1fr}.kv>div:nth-child(2n+1){border-bottom:0}}
+  @media print{.shell{display:block;max-width:none;padding:0}.outline{display:none}.toc{display:none}.page{padding:0}h2{page-break-after:avoid}figure,table,pre{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="outline">
+    <div class="outline-title">大纲</div>
+    <ol id="outline-list">
+      <li class="lvl1"><a href="#read"><span class="o-num">01</span>先把这张图读准</a></li>
+      <li class="lvl1"><a href="#premise"><span class="o-num">02</span>图里没画的两个前提</a></li>
+      <li class="lvl1"><a href="#seven"><span class="o-num">03</span>七问里哪几问会变</a></li>
+      <li class="lvl1"><a href="#caseA"><span class="o-num">04</span>情况 A：agent 桥 · 4317</a></li>
+      <li class="lvl1"><a href="#caseB"><span class="o-num">05</span>情况 B：OTLP registry · 4318</a></li>
+      <li class="lvl1"><a href="#caseC"><span class="o-num">06</span>情况 C：两者并存</a></li>
+      <li class="lvl1"><a href="#caseD"><span class="o-num">07</span>情况 D：死路</a></li>
+      <li class="lvl1"><a href="#both"><span class="o-num">08</span>两套埋点并存的接法</a></li>
+      <li class="lvl1"><a href="#matrix"><span class="o-num">09</span>七问对照总表</a></li>
+      <li class="lvl1"><a href="#manual"><span class="o-num">10</span>判定手册</a></li>
+      <li class="lvl1"><a href="#impact"><span class="o-num">11</span>对你的三条链各有什么影响</a></li>
+      <li class="lvl1"><a href="#decision"><span class="o-num">12</span>结论与建议</a></li>
+    </ol>
+  </aside>
+
+  <main class="page">
+
+  <div class="kicker">判别树 · 分支分析</div>
+  <h1>指标出口判别树</h1>
+  <p class="lede">你给的那张图在问一件事：<strong>当前这个进程里的指标，是从 4317 出去的，还是从 4318 出去的。</strong>下面把图上的每一条边、每一个终点，放进 <code>javaagent + Logback + OTLP/gRPC + filebeat→Kafka</code> 这套实际体系里，用七问逐项拆。</p>
+  <div class="meta">
+    <b>2026-11-01</b> · 分析对象：pom 依赖 → <code>management.otlp.metrics.export.enabled</code> 判别树<br>
+    框架：<code>Micrometer&amp;OpenTelemetry.md</code> 4.9 七问 ｜ 配套：<code>观测体系.md</code> 3.1–3.2
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">本文结构</div>
+    <ol>
+      <li><a href="#read">先把这张图读准</a></li>
+      <li><a href="#premise">图里没画的两个前提</a></li>
+      <li><a href="#seven">七问里哪几问会变</a></li>
+      <li><a href="#caseA">情况 A：agent 桥 · 4317</a></li>
+      <li><a href="#caseB">情况 B：OTLP registry · 4318</a></li>
+      <li><a href="#caseC">情况 C：两者并存</a></li>
+      <li><a href="#caseD">情况 D：死路</a></li>
+      <li><a href="#both">两套埋点并存的接法</a></li>
+      <li><a href="#matrix">七问对照总表</a></li>
+      <li><a href="#manual">判定手册</a></li>
+      <li><a href="#impact">对你的三条链各有什么影响</a></li>
+      <li><a href="#decision">结论与建议</a></li>
+    </ol>
+  </div>
+
+  <!-- ================= 01 ================= -->
+  <h2 id="read"><span class="num">01</span>先把这张图读准</h2>
+
+  <p>那张图有三个判定点、三个终点、一句脚注。它画得对，但有一处省略值得先点出来。</p>
+
+  <table>
+    <thead><tr><th style="width:150px">图上的元素</th><th>它断言的事</th><th>怎么验</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>根：pom 有 <code>micrometer-registry-otlp</code></td>
+        <td>这是唯一能引入 <code>OtlpMeterRegistry</code> 的开关。<b>没有它，一切 OTLP/HTTP 都无从谈起</b></td>
+        <td><code>mvn dependency:tree -Dincludes=io.micrometer:micrometer-registry-otlp</code></td>
+      </tr>
+      <tr>
+        <td>左支：没有 → agent 桥 4317</td>
+        <td>退回到「Micrometer 写、agent 送」的形态</td>
+        <td>—（但见 02 节的隐含前提）</td>
+      </tr>
+      <tr>
+        <td>右支：有 → <code>management.otlp.metrics.export.enabled</code>？</td>
+        <td>jar 在还不够，Boot 的这个自动配置还要过条件</td>
+        <td><code>grep -rn "otlp.metrics.export" src/main/resources</code></td>
+      </tr>
+      <tr>
+        <td>false → 仍是 agent 桥</td>
+        <td><b>关掉它等价于这个 jar 不存在</b>（第 04 节展开）</td>
+        <td>同上</td>
+      </tr>
+      <tr>
+        <td>true → <code>OtlpMeterRegistry</code> 4318</td>
+        <td>由 Micrometer 自己调度、自己发送，HTTP/protobuf</td>
+        <td><code>ss -tnp | grep :4318</code></td>
+      </tr>
+      <tr>
+        <td>脚注：两者可能同时存在</td>
+        <td>桥和 <code>OtlpMeterRegistry</code> 不是互斥的</td>
+        <td>打印 registry 类名 + 遍历 Composite 成员</td>
+      </tr>
+      <tr>
+        <td>脚注：以「实际连 4317 还是 4318」为准</td>
+        <td>配置只是意图，连接才是事实</td>
+        <td>见 09 节，<b>但必须配 <code>metric_points</code> 一起看</b></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <span class="label">这句脚注为什么重要</span>
+    <p>因为前三步查的都是「配置里写了什么」，而配置和实际行为之间隔着两个东西：<strong>桥的开关</strong>和<strong>Collector 的监听端口</strong>。这两个不成立，图上的结论就全都落不了地。第 02 节专门处理它们。</p>
+  </div>
+
+  <!-- ================= 02 ================= -->
+  <h2 id="premise"><span class="num">02</span>图里没画的两个前提</h2>
+
+  <p>这张图是一棵「二选一」的树，每个非叶子节点只有两条边。但真实的判定里还有两个必需条件，图把它们折叠进了终点的名字里。这两个条件不成立时，图上的三个终点会全部失效。</p>
+
+  <h3>前提一：名为「agent 桥」的终点，默认是关着的</h3>
+
+  <p>图上「没有 jar」直接指向「agent 的 micrometer 桥」。这句话隐含了 agent 的 <code>micrometer-1.5</code> 插桩已经打开。而它在 opentelemetry-javaagent 2.33.0 里是 <code>disabled_by_default: true</code>——和 <code>spring-boot-actuator-autoconfigure-2.0</code> 一批，默认关闭<span class="badge ok">已核实</span>。</p>
+
+  <p>所以准确的图应该多一个菱形：</p>
+
+  <pre><code>没有 jar ──▶ otel.instrumentation.micrometer.enabled = true ?
+                    ├── true  ──▶ agent 桥 :4317
+                    └── false ──▶ 指标不出门（只有 trace 走 4317）</code></pre>
+
+  <p>默认值下落在 false 那一支。这正是很多项目「trace 有了、指标一条没有」的原因——不是配置写错，是桥压根没开。</p>
+
+  <div class="callout danger">
+    <span class="label">这个分支的症状极其安静</span>
+    <p>不开桥时，<code>registry.timer()</code> 照样工作，<code>/actuator/metrics</code> 照样有数（那是 <code>SimpleMeterRegistry</code> 在堆里记的），只有 4317 出口是空的。<strong>不报错、不告警、日志干净。</strong>唯一的痕迹是 Collector 的 <code>otelcol_receiver_accepted_metric_points</code> 一直为 0。</p>
+  </div>
+
+  <h3>前提二：4318 这个端口，你的 Collector 未必在听</h3>
+
+  <p>你说「指标、Trace 使用 gRPC 传输」。这句话意味着 Collector 的 otlp receiver 只配了 <code>grpc</code> 协议，没有配 <code>http</code>：</p>
+
+  <pre><code>receivers:
+  otlp:
+    protocols:
+      grpc:                      # 只开了这个 → 4317
+        endpoint: 0.0.0.0:4317
+      # http:                    # 没有这一行 → 4318 没人监听
+      #   endpoint: 0.0.0.0:4318</code></pre>
+
+  <p>而右边那一支的终点是 <code>OtlpMeterRegistry</code>，它<strong>只支持 HTTP/protobuf</strong>，默认地址就是 <code>http://localhost:4318/v1/metrics</code>。于是在你的环境里，这一支的完整因果链是：</p>
+
+  <div class="verdict">
+    <b>加一个依赖 → Boot 的自动配置默认启用（<code>matchIfMissing = true</code>）→ 默认指向 4318 → Collector 没开 4318 → connection refused → 每个 step 的数据全部丢失，只留一条 warn。</b>
+  </div>
+
+  <p>注意这条链里<strong>没有任何一步需要改配置</strong>。只要扔一个 <code>micrometer-registry-otlp</code> 进 pom，就会自动走到这个结局。这是这张判别树里最贵的一条推论，因为它把一个「加依赖」的无害动作，变成了「指标静默全丢」。</p>
+
+  <figure>
+    <svg viewBox="0 0 1400 760" role="img" aria-label="判别树的完整版本，补上了桥开关与 Collector 端口两个前提">
+      <defs>
+        <marker id="bar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b8bfc8"/>
+        </marker>
+        <marker id="barR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c0504d"/>
+        </marker>
+      </defs>
+
+      <text x="60" y="34" font-size="12.5" font-weight="600" fill="#1f2937">完整版判别树</text>
+      <text x="186" y="34" font-size="11.5" fill="#8b949e">灰框 = 原图已有　虚线框 = 本文补上的前提</text>
+
+      <!-- N1 -->
+      <rect x="60" y="340" width="250" height="86" rx="9" fill="#f7f8fa" stroke="#c8d0da"/>
+      <text x="78" y="366" font-size="10.5" fill="#8b949e">① pom 依赖里有</text>
+      <text x="78" y="392" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">micrometer-registry-otlp ?</text>
+      <text x="78" y="414" font-size="10.5" fill="#8b949e">唯一能引入 OtlpMeterRegistry 的开关</text>
+
+      <!-- 分支线 -->
+      <path d="M185 340 L185 236 L400 236" stroke="#b8bfc8" stroke-width="1.4" fill="none" marker-end="url(#bar)"/>
+      <path d="M185 426 L185 502 L400 502" stroke="#b8bfc8" stroke-width="1.4" fill="none" marker-end="url(#bar)"/>
+      <text x="200" y="222" font-size="11.5" fill="#5a6472">没有</text>
+      <text x="200" y="522" font-size="11.5" fill="#5a6472">有</text>
+
+      <!-- N2 桥开关（补） -->
+      <rect x="400" y="188" width="270" height="96" rx="9" fill="#fff" stroke="#c0504d" stroke-dasharray="5 3"/>
+      <text x="418" y="214" font-size="10.5" fill="#a32d2d">② 本文补上的前提</text>
+      <text x="418" y="238" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">otel.instrumentation.</text>
+      <text x="418" y="256" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">micrometer.enabled ?</text>
+      <text x="418" y="274" font-size="10.5" fill="#a32d2d">默认 false（disabled_by_default）</text>
+
+      <!-- N3 enabled -->
+      <rect x="400" y="452" width="270" height="96" rx="9" fill="#f7f8fa" stroke="#c8d0da"/>
+      <text x="418" y="478" font-size="10.5" fill="#8b949e">③ 原图第二层</text>
+      <text x="418" y="502" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">management.otlp.metrics</text>
+      <text x="418" y="520" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#1f2937">.export.enabled ?</text>
+      <text x="418" y="538" font-size="10.5" fill="#8b949e">默认 true（matchIfMissing）</text>
+
+      <!-- N2 -> N4 / N5 -->
+      <path d="M670 236 L740 236" stroke="#b8bfc8" stroke-width="1.4" fill="none"/>
+      <path d="M740 236 L740 150 L860 150" stroke="#b8bfc8" stroke-width="1.4" fill="none" marker-end="url(#bar)"/>
+      <path d="M740 236 L740 300 L860 300" stroke="#c0504d" stroke-width="1.4" fill="none" stroke-dasharray="5 3" marker-end="url(#barR)"/>
+      <text x="752" y="174" font-size="11.5" fill="#0f7a63">true</text>
+      <text x="752" y="292" font-size="11.5" fill="#a32d2d">false（默认）</text>
+
+      <!-- N3 -> N6 / N7 -->
+      <path d="M670 500 L740 500 L860 500" stroke="#b8bfc8" stroke-width="1.4" fill="none" marker-end="url(#bar)"/>
+      <path d="M740 500 L740 600 L860 600" stroke="#b8bfc8" stroke-width="1.4" fill="none" marker-end="url(#bar)"/>
+      <text x="752" y="492" font-size="11.5" fill="#0f7a63">true</text>
+      <text x="752" y="592" font-size="11.5" fill="#5a6472">false</text>
+
+      <!-- N4 agent 桥 -->
+      <rect x="860" y="110" width="270" height="80" rx="9" fill="#eef4fb" stroke="#8fb8e8"/>
+      <text x="878" y="138" font-size="12.5" font-weight="600" fill="#1f2937">agent 的 micrometer 桥</text>
+      <text x="878" y="160" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#1a5fb4">4317 gRPC</text>
+      <text x="878" y="178" font-size="10.5" fill="#6b7280">② OTel SDK 聚合　⑤ agent SDK 发送</text>
+
+      <!-- N5 死路 -->
+      <rect x="860" y="262" width="270" height="80" rx="9" fill="#fdf2f2" stroke="#d9a0a0"/>
+      <text x="878" y="290" font-size="12.5" font-weight="600" fill="#a32d2d">指标不出门</text>
+      <text x="878" y="312" font-size="11.5" fill="#a32d2d">4317 上只有 trace</text>
+      <text x="878" y="330" font-size="10.5" fill="#8b949e">② 本地累加　⑤ 没人发送</text>
+
+      <!-- N6 OtlpMeterRegistry -->
+      <rect x="860" y="462" width="270" height="80" rx="9" fill="#f2f8ee" stroke="#a9cb8f"/>
+      <text x="878" y="490" font-size="12.5" font-weight="600" fill="#1f2937">OtlpMeterRegistry</text>
+      <text x="878" y="512" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#3b6d11">4318 HTTP/protobuf</text>
+      <text x="878" y="530" font-size="10.5" fill="#6b7280">② Micrometer step　⑤ Micrometer</text>
+
+      <!-- N7 等价 -->
+      <rect x="860" y="562" width="270" height="86" rx="9" fill="#f7f8fa" stroke="#c8d0da" stroke-dasharray="5 3"/>
+      <text x="878" y="588" font-size="12" font-weight="600" fill="#1f2937">等价于「没有这个 jar」</text>
+      <text x="878" y="608" font-size="10.5" fill="#6b7280">自动配置整个不生效，世界回到 ②</text>
+      <text x="878" y="630" font-size="10.5" fill="#a32d2d">→ 桥开则 A，桥关则 D</text>
+
+      <!-- 右侧：七问归属说明 -->
+      <line x1="1150" y1="80" x2="1150" y2="680" stroke="#e6e8eb"/>
+      <text x="1172" y="104" font-size="10.5" fill="#9aa1ab" letter-spacing="0.06em">七问里的归属</text>
+
+      <text x="1172" y="132" font-size="10.5" fill="#5a6472">A · ②聚合在 OTel，⑤发送在 agent</text>
+      <text x="1172" y="150" font-size="10.5" fill="#8b949e">累计型，丢批可自愈</text>
+
+      <text x="1172" y="284" font-size="10.5" fill="#5a6472">D · ②在 Micrometer 本地</text>
+      <text x="1172" y="302" font-size="10.5" fill="#8b949e">⑤无人负责，数据留在堆里</text>
+
+      <text x="1172" y="484" font-size="10.5" fill="#5a6472">B · ②聚合在 Micrometer step</text>
+      <text x="1172" y="502" font-size="10.5" fill="#8b949e">⑤发送也在 Micrometer，增量型</text>
+      <text x="1172" y="520" font-size="10.5" fill="#a32d2d">丢一个 step = 永久空洞</text>
+
+      <text x="60" y="700" font-size="11.5" fill="#8b949e">读法：沿一条路径走到终点，就得到了这一支的 ② 与 ⑤；① ③ ⑥ 无论走哪条都不变（见 03 节）。</text>
+      <text x="60" y="724" font-size="11.5" fill="#a32d2d">红色虚线是原图没有画、但决定成败的两条边：桥默认关闭、Collector 未必监听 4318。</text>
+    </svg>
+    <figcaption>图 1 · 判别树的完整版。原图的两个「agent 桥」终点其实都挂在「桥开关 = true」这个前提上；补上它之后，树才闭合。</figcaption>
+  </figure>
+
+  <!-- ================= 03 ================= -->
+  <h2 id="seven"><span class="num">03</span>七问里哪几问会变</h2>
+
+  <p>把 4.9 的七问套到这棵树上，先做一次「变与不变」的切分。这个切分本身就是结论：</p>
+
+  <table>
+    <thead><tr><th style="width:60px">问</th><th style="width:150px">会变吗</th><th>为什么</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>①</b></td>
+        <td style="color:#3b6d11"><b>不变</b></td>
+        <td>无论是哪一支，埋点 API 都是 <code>MeterRegistry</code> / <code>@Timed</code>。业务代码一行都不用改——这正是这张图容易被误读成「配置项」的原因</td>
+      </tr>
+      <tr>
+        <td><b>②</b></td>
+        <td style="color:#a32d2d"><b>变</b></td>
+        <td>A 支聚合在 OTel SDK（cumulative，60s，不对齐）；B 支聚合在 Micrometer <code>StepTimer</code>（delta，整分对齐）</td>
+      </tr>
+      <tr>
+        <td><b>③</b></td>
+        <td style="color:#3b6d11"><b>不变</b></td>
+        <td>名字都来自 <code>Meter.Id</code>，都是复数 <code>requests</code>。所以面板不用改，这既是好消息也是陷阱——名字一样，故障语义不一样</td>
+      </tr>
+      <tr>
+        <td><b>④</b></td>
+        <td style="color:#a32d2d"><b>变</b></td>
+        <td><b>这张图真正在选的东西</b>：4317/gRPC 还是 4318/HTTP。同是 push，端口、协议、连接形态全不同</td>
+      </tr>
+      <tr>
+        <td><b>⑤</b></td>
+        <td style="color:#a32d2d"><b>变</b></td>
+        <td>A 支的调度能力在 agent 内置的 OTel SDK；B 支在 Micrometer 的 <code>PushMeterRegistry</code>。这决定了「改哪个配置才管用」</td>
+      </tr>
+      <tr>
+        <td><b>⑥</b></td>
+        <td style="color:#3b6d11"><b>不变</b></td>
+        <td>wire 都是 OTel proto（<code>ExportMetricsServiceRequest</code>）。B 支虽然没有 OTel SDK，但仍然依赖 <code>opentelemetry-proto</code> 做编码</td>
+      </tr>
+      <tr>
+        <td><b>⑦</b></td>
+        <td style="color:#a32d2d"><b>变</b></td>
+        <td>A 支丢批可自愈（cumulative）；B 支丢批是永久空洞（delta）。<b>这是最容易被忽略的差异</b></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="verdict">
+    <b>一句话概括这张图：</b>它选的是「谁来调度、从哪个端口发」，<b>不是</b>「用什么语义」。所以它不会改变你看板上的任何一个指标名，只会改变数据在故障时的表现。
+  </div>
+
+  <!-- ================= 04 ================= -->
+  <h2 id="caseA"><span class="num">04</span>情况 A：agent 桥 · 4317</h2>
+
+  <div class="mtag"><b>情况 A</b><i>｜</i>入口：无 jar，或 jar 在但 enabled=false<i>｜</i>出口：4317 gRPC<i>｜</i>前提：桥开关 = true</div>
+
+  <p>图上两个箭头最终都指向这个框，看起来像「殊途同归」，实际是一个<strong>精确的语义等价</strong>：Boot 的这个自动配置是用条件注解装配的，关掉它之后，容器里的世界与「类路径上没有这个 jar」完全一致。</p>
+
+  <pre><code>@ConditionalOnProperty(prefix = "management.otlp.metrics.export",
+        name = "enabled", havingValue = "true", matchIfMissing = true)</code></pre>
+
+  <p><code>matchIfMissing = true</code> 的两个后果，正好解释图上的两条边：</p>
+
+  <ul>
+    <li><b>jar 在、什么都不配</b> → 条件成立，registry 被创建。所以「有 jar」这一支的默认结局是 B，不是 A。图上把「true」写成判定条件，实际是默认值。</li>
+    <li><b>jar 在、显式写 false</b> → 条件不成立，<code>OtlpMeterRegistry</code> 不创建。此后的所有行为与没有 jar 一模一样，所以图上把它并回「仍是 agent 桥」是对的。</li>
+  </ul>
+
+  <p>这就是为什么 A 支在文档里只需要讲一次：<strong>它有两个入口，一个出口。</strong></p>
+
+  <div class="flow">
+    <div class="fnode mm"><b>MeterRegistry</b><span>registry.timer().record()</span></div>
+    <div class="fnode mm"><b>OpenTelemetryMeterRegistry</b><span>桥：转发为 OTel instrument</span></div>
+    <div class="fnode ot"><b>SdkMeterProvider</b><span>MetricStorage 聚合，cumulative</span></div>
+    <div class="fnode ot"><b>PeriodicMetricReader</b><span>默认 60s，从启动时刻起算</span></div>
+    <div class="fnode ex"><b>OtlpGrpcExporter</b><span>与 trace 共用同一个 endpoint</span></div>
+    <div class="fnode ex"><b>Collector :4317</b><span>otlp receiver / grpc</span></div>
+  </div>
+
+  <h3>七问逐项</h3>
+
+  <table>
+    <thead><tr><th>#</th><th>问题</th><th>这一支的答案</th><th>依据 / 怎么看</th></tr></thead>
+    <tbody>
+      <tr><td class="num">①</td><td class="q">埋点 API</td><td>Micrometer：<code>MeterRegistry</code>、<code>@Timed</code>、<code>@Observed</code>。桥认这套注解</td><td>代码里是 <code>registry.timer(...)</code></td></tr>
+      <tr><td class="num">②</td><td class="q">谁聚合与缓冲</td><td><b>OTel SDK</b>。Micrometer 的 Meter 退化成转发壳，聚合发生在 <code>MetricStorage</code><span class="badge mid">推定</span></td><td>证据：改 <code>otel.metric.export.interval</code> 有效，改 <code>metrics.export.step</code> 无效</td></tr>
+      <tr><td class="num">③</td><td class="q">语义与模型</td><td>名字来自 <code>Meter.Id</code>（复数），封装成 OTel <code>MetricData</code>，tag 降级为字符串属性</td><td>Collector 里看到的是点分复数</td></tr>
+      <tr><td class="num">④</td><td class="q">pull / push</td><td><b>push</b>，gRPC，4317，<b>与 trace 共用同一个 Collector 端点</b></td><td><code>ss -tnp</code> 看到 4317</td></tr>
+      <tr><td class="num">⑤</td><td class="q">能力归属</td><td><b>agent 内置的 OTel SDK</b>（reader 线程 + exporter），不是 Micrometer 的 <code>PushMeterRegistry</code></td><td>所以 <code>management.*</code> 那套配置对它无效</td></tr>
+      <tr><td class="num">⑥</td><td class="q">wire</td><td>OTel proto over HTTP/2</td><td>与 trace 同一根长连接族</td></tr>
+      <tr><td class="num">⑦</td><td class="q">失败兜底</td><td>丢弃 + warn。<b>但 cumulative 语义让丢批可自愈</b>：恢复后下一批带上完整累计值</td><td>曲线中间有平台，<code>rate()</code> 能抹平</td></tr>
+    </tbody>
+  </table>
+
+  <h3>在你这套体系里的位置</h3>
+
+  <p>A 支是唯一一个「指标和 trace 走同一条通道」的形态。<code>otel.exporter.otlp.endpoint</code> 一个变量同时管住两个信号，Collector 侧的 <code>otlp</code> receiver 也只需要开一个 grpc 端口。对你现在「指标 + trace 都走 gRPC」的架构，<strong>这是唯一不需要改 Collector 就能成立的形态</strong>。</p>
+
+  <div class="cards">
+    <div class="card good">
+      <div class="tag">强项</div>
+      <p>零改动接上现有 Collector；与 trace 同 endpoint、同协议、同连接；cumulative 对网络抖动容错。</p>
+    </div>
+    <div class="card neutral">
+      <div class="tag">代价</div>
+      <p>调度周期只能通过 <code>otel.metric.export.interval</code> 改（默认 60s）；Micrometer 的分布配置（percentiles / SLO）能否原样生效取决于桥版本；tag 类型丢失。</p>
+    </div>
+  </div>
+
+  <!-- ================= 05 ================= -->
+  <h2 id="caseB"><span class="num">05</span>情况 B：OTLP registry · 4318</h2>
+
+  <div class="mtag"><b>情况 B</b><i>｜</i>入口：jar 在 + enabled 未关<i>｜</i>出口：4318 HTTP/protobuf<i>｜</i>前提：Collector 监听 4318</div>
+
+  <p>这一支的特点用一句话就能概括：<strong>OTLP 的线格式，Micrometer 的调度。</strong>它是五种分支里唯一一个「数据用 OTel 编码、但发送能力不在 OTel 手里」的形态。</p>
+
+  <div class="flow">
+    <div class="fnode mm"><b>MeterRegistry</b><span>同一行代码</span></div>
+    <div class="fnode mm"><b>OtlpMeterRegistry</b><span>extends PushMeterRegistry</span></div>
+    <div class="fnode mm"><b>StepTimer</b><span>只存当前 step 增量，整分对齐</span></div>
+    <div class="fnode ex"><b>HttpUrlConnectionSender</b><span>只支持 HTTP/protobuf</span></div>
+    <div class="fnode ex"><b>Collector :4318</b><span>otlp receiver / http</span></div>
+  </div>
+
+  <h3>七问逐项</h3>
+
+  <table>
+    <thead><tr><th>#</th><th>问题</th><th>这一支的答案</th><th>依据 / 怎么看</th></tr></thead>
+    <tbody>
+      <tr><td class="num">①</td><td class="q">埋点 API</td><td>同 A，Micrometer，一行不改</td><td>这是两支最容易混淆的地方</td></tr>
+      <tr><td class="num">②</td><td class="q">谁聚合与缓冲</td><td><b>Micrometer</b>：<code>StepMeterRegistry</code> 的 <code>StepTimer</code>，delta，<code>StepClock</code> 对齐整分</td><td>数据点时间戳卡在 00:00、00:01</td></tr>
+      <tr><td class="num">③</td><td class="q">语义与模型</td><td>语义 Micrometer（<code>NamingConvention.dot</code> 保住点分），模型 OTel（<code>OtlpMetricConverter</code>）</td><td>OTLP 里名字是 <code>http.server.requests</code></td></tr>
+      <tr><td class="num">④</td><td class="q">pull / push</td><td><b>push</b>，HTTP/protobuf，<b>只支持 4318</b>，<b>没有 gRPC 实现</b></td><td>这条硬约束是判别树右支的物理边界</td></tr>
+      <tr><td class="num">⑤</td><td class="q">能力归属</td><td><b>Micrometer</b>：<code>PushMeterRegistry</code> 的单线程调度器 + <code>HttpUrlConnectionSender</code></td><td>线程名 <code>micrometer-otlp-metrics-publisher</code></td></tr>
+      <tr><td class="num">⑥</td><td class="q">wire</td><td>OTel proto（依赖 <code>opentelemetry-proto</code>，<b>但整个 OTel SDK 不在场</b>）</td><td>「有 proto」不等于「有 SDK」</td></tr>
+      <tr><td class="num">⑦</td><td class="q">失败兜底</td><td><b>不重试</b>。sender 失败只 warn，step 结束即清空 → <b>丢一个 step 就是永久空洞</b></td><td>cumulative 能自愈，delta 不能</td></tr>
+    </tbody>
+  </table>
+
+  <h3>为什么这一支在你这里会静默失败</h3>
+
+  <p>把三个默认值叠起来看：</p>
+
+  <div class="kv">
+    <div>依赖引入</div><div><code>micrometer-registry-otlp</code> 在 classpath 上</div>
+    <div>是否启用</div><div>默认 <b>true</b>（<code>matchIfMissing = true</code>）</div>
+    <div>发送地址</div><div>默认 <code>http://localhost:4318/v1/metrics</code></div>
+    <div>你的 Collector</div><div>只监听 grpc:4317，<b>4318 无人监听</b></div>
+    <div>结果</div><div style="color:#a32d2d"><b>connection refused → warn → 每个 step 的数据永久丢失</b></div>
+  </div>
+
+  <p>最麻烦的是它的可观测性极差：应用不报错、<code>/actuator/metrics</code> 有数、日志里只有一条 warn（很多人把 warn 级别调成只留 error）。等到发现 Grafana 上没有指标时，已经丢了几天的数据。</p>
+
+  <div class="callout warn">
+    <span class="label">一个高频误解</span>
+    <p>设了 <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> 以为能改 B 支的地址——<b>改不了</b>。这个环境变量只影响 agent（以及应用自建的 OTel SDK）的 exporter。B 支的地址只能通过 <code>management.otlp.metrics.export.url</code> 配置，因为它压根不读 OTel 的配置体系。</p>
+  </div>
+
+  <h3>如果确实要走 B 支，需要满足什么</h3>
+
+  <ul>
+    <li>Collector 必须加 <code>protocols.http.endpoint: 0.0.0.0:4318</code>；</li>
+    <li>显式配 <code>management.otlp.metrics.export.url</code>，不要依赖 localhost 默认值；</li>
+    <li>接受 delta 语义：网络抖动的那个 step 永远补不回来，SLO 统计会有系统性偏差；</li>
+    <li>接受无 exemplar：指标点里不带 <code>trace_id</code>，Grafana 上「从指标跳到那条 trace」的能力丧失。</li>
+  </ul>
+
+  <!-- ================= 06 ================= -->
+  <h2 id="caseC"><span class="num">06</span>情况 C：两者并存</h2>
+
+  <div class="mtag"><b>情况 C</b><i>｜</i>入口：jar 在 + enabled=true + 桥也开<i>｜</i>出口：4317 与 4318 同时</div>
+
+  <p>图上脚注说「两者可能同时存在」。这句话对，但「同时存在」有两种截然不同的实现，症状完全相反，必须分开看。</p>
+
+  <figure>
+    <svg viewBox="0 0 1400 520" role="img" aria-label="并存的两个子情形：桥替换 primary 与桥作为成员加入">
+      <defs>
+        <marker id="car" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/>
+        </marker>
+      </defs>
+
+      <!-- ============ C1 ============ -->
+      <rect x="30" y="20" width="650" height="440" rx="12" fill="#fdfafa" stroke="#eecfcf"/>
+      <text x="52" y="46" font-size="12.5" font-weight="600" fill="#a32d2d">C1 · 桥替换了 primary bean</text>
+      <text x="52" y="66" font-size="11" fill="#8b949e">结果是「孤儿 bean」：有线程，没有数据</text>
+
+      <rect x="54" y="90" width="270" height="70" rx="8" fill="#eef4fb" stroke="#8fb8e8"/>
+      <text x="70" y="114" font-size="11.5" font-weight="600" fill="#1f2937">MeterRegistry（primary）</text>
+      <text x="70" y="134" font-size="10.5" fill="#6b7280">被换成 OpenTelemetryMeterRegistry</text>
+      <text x="70" y="150" font-size="10.5" fill="#6b7280">业务写入只落在这里</text>
+
+      <line x1="324" y1="125" x2="418" y2="125" stroke="#8b949e" marker-end="url(#car)"/>
+      <text x="371" y="116" font-size="10" fill="#8b949e" text-anchor="middle">4317</text>
+      <rect x="422" y="96" width="232" height="58" rx="7" fill="#fff" stroke="#dbe3ec"/>
+      <text x="438" y="120" font-size="11" fill="#1f2937">Collector :4317</text>
+      <text x="438" y="140" font-size="10" fill="#6b7280">指标 + trace 都从这里进来</text>
+
+      <rect x="54" y="196" width="270" height="70" rx="8" fill="#f7f8fa" stroke="#c8d0da" stroke-dasharray="4 3"/>
+      <text x="70" y="220" font-size="11.5" font-weight="600" fill="#6b7280">OtlpMeterRegistry</text>
+      <text x="70" y="240" font-size="10.5" fill="#a32d2d">仍是 bean，但 0 次写入</text>
+      <text x="70" y="256" font-size="10.5" fill="#8b949e">调度线程空转，内存白占</text>
+
+      <line x1="324" y1="231" x2="380" y2="231" stroke="#d9a0a0" stroke-dasharray="4 3"/>
+      <text x="398" y="236" font-size="12" fill="#a32d2d">×</text>
+      <rect x="422" y="202" width="232" height="58" rx="7" fill="#fff" stroke="#eecfcf"/>
+      <text x="438" y="226" font-size="11" fill="#a32d2d">4318 没有任何流量</text>
+      <text x="438" y="246" font-size="10" fill="#8b949e">连接可能都没建立</text>
+
+      <text x="54" y="316" font-size="10.5" fill="#5a6472">症状：jstack 里有 micrometer-otlp-metrics-publisher 线程</text>
+      <text x="54" y="336" font-size="10.5" fill="#5a6472">但 4318 无 ESTABLISHED；Grafana 指标正常（走的是 4317）</text>
+      <text x="54" y="360" font-size="10.5" fill="#8b949e">危害：看起来一切正常，只是白养一个线程与一个 registry</text>
+      <text x="54" y="384" font-size="10.5" fill="#a32d2d">判定：/actuator/beans 里有 OtlpMeterRegistry，但依赖树显示桥已接管</text>
+      <text x="54" y="410" font-size="10.5" fill="#8b949e">结论：数据正确，只是浪费——可以留，也可以顺手删掉</text>
+
+      <!-- ============ C2 ============ -->
+      <rect x="720" y="20" width="650" height="440" rx="12" fill="#fdf8f4" stroke="#e8d3b3"/>
+      <text x="742" y="46" font-size="12.5" font-weight="600" fill="#a35a11">C2 · 桥作为成员加入 Composite</text>
+      <text x="742" y="66" font-size="11" fill="#8b949e">结果是「双发」：同名、同标签、两个来源</text>
+
+      <rect x="742" y="86" width="270" height="64" rx="8" fill="#f7f8fa" stroke="#c8d0da"/>
+      <text x="758" y="110" font-size="11.5" font-weight="600" fill="#1f2937">CompositeMeterRegistry</text>
+      <text x="758" y="130" font-size="10.5" fill="#6b7280">业务写入一次，扇出给每个成员</text>
+
+      <path d="M877 150 L877 162 L819 162 L819 176" stroke="#8b949e" fill="none" marker-end="url(#car)"/>
+      <path d="M877 150 L877 162 L987 162 L987 176" stroke="#8b949e" fill="none" marker-end="url(#car)"/>
+      <text x="905" y="158" font-size="9.5" fill="#8b949e">成员数 = 2</text>
+
+      <rect x="744" y="176" width="150" height="64" rx="8" fill="#eef4fb" stroke="#8fb8e8"/>
+      <text x="760" y="200" font-size="11" font-weight="600" fill="#1f2937">桥成员</text>
+      <text x="760" y="218" font-size="10" fill="#6b7280">→ OTel SDK</text>
+      <text x="760" y="234" font-size="10" fill="#1a5fb4">4317</text>
+
+      <rect x="918" y="176" width="146" height="64" rx="8" fill="#f2f8ee" stroke="#a9cb8f"/>
+      <text x="934" y="200" font-size="11" font-weight="600" fill="#1f2937">Otlp 成员</text>
+      <text x="934" y="218" font-size="10" fill="#6b7280">→ step 缓冲</text>
+      <text x="934" y="234" font-size="10" fill="#3b6d11">4318</text>
+
+      <line x1="819" y1="240" x2="819" y2="272" stroke="#8b949e" marker-end="url(#car)"/>
+      <line x1="987" y1="240" x2="987" y2="272" stroke="#8b949e" marker-end="url(#car)"/>
+
+      <rect x="742" y="272" width="576" height="62" rx="8" fill="#fff" stroke="#e8d3b3"/>
+      <text x="758" y="296" font-size="11" fill="#a35a11">两路并行发往 Collector → 同一指标出现两个来源</text>
+      <text x="758" y="318" font-size="10.5" fill="#6b7280">Prometheus 侧：duplicate sample for timestamp，后到的那条被拒</text>
+
+      <text x="742" y="366" font-size="10.5" fill="#5a6472">症状：4317 与 4318 都有 ESTABLISHED，Collector 的 metric_points 约翻倍</text>
+      <text x="742" y="386" font-size="10.5" fill="#5a6472">表现：图上有台阶状断点，某些点来自这条链、某些来自那条</text>
+      <text x="742" y="410" font-size="10.5" fill="#a32d2d">判定：打印 registry.getClass()，是 Composite 就遍历 getRegistries() 数成员</text>
+    </svg>
+    <figcaption>图 2 · 并存的两种实现。C1 安静无害（只是浪费），C2 会污染数据——而它们的外观都很像「配好了」。</figcaption>
+  </figure>
+
+  <table>
+    <thead><tr><th style="width:90px">子情形</th><th>机制</th><th>外在症状</th><th>危害</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>C1</b></td>
+        <td>桥替换了 primary <code>MeterRegistry</code>，<code>OtlpMeterRegistry</code> 留在容器里但收不到写入</td>
+        <td>4318 无流量；<code>jstack</code> 里有空转的 <code>micrometer-otlp-metrics-publisher</code></td>
+        <td>只浪费资源，数据正确</td>
+      </tr>
+      <tr>
+        <td><b>C2</b></td>
+        <td>桥作为成员加入 <code>CompositeMeterRegistry</code>，两个成员都收到写入</td>
+        <td>4317 与 4318 都有流量；Collector 的 <code>metric_points</code> 约等于单实例的两倍</td>
+        <td><b>数据污染</b>：同名 series 两个来源</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>哪种会发生，取决于本项目的 <code>MeterRegistry</code> bean 是怎么装的。判定的关键是<strong>先打印类名</strong>：</p>
+
+  <pre><code>// 一行日志定生死
+@Bean
+ApplicationRunner showRegistry(MeterRegistry registry) {
+    return args -&gt; {
+        log.info("MeterRegistry =&gt; {}", registry.getClass().getName());
+        if (registry instanceof CompositeMeterRegistry c) {
+            c.getRegistries().forEach(r -&gt; log.info("  member =&gt; {}", r.getClass().getName()));
+        }
+    };
+}</code></pre>
+
+  <ul>
+    <li>打印出 <code>OpenTelemetryMeterRegistry</code> → C1（桥直接当 primary）</li>
+    <li>打印出 <code>CompositeMeterRegistry</code> 且成员里同时有 <code>OpenTelemetryMeterRegistry</code> 和 <code>OtlpMeterRegistry</code> → C2</li>
+    <li>打印出 <code>OtlpMeterRegistry</code>（非 Composite）→ 纯 B，桥没生效</li>
+  </ul>
+
+  <div class="callout rule">
+    <span class="label">补充（2026-11-01 源码核对）</span>
+    <p>C1 需要有人自己声明 <code>@Primary MeterRegistry</code> 才会出现。标准 agent 的两个模块都是「增加」而非「替换」（<code>@AutoConfigureBefore(CompositeMeterRegistryAutoConfiguration)</code>），因此默认落在 C2。接法、配置与证据见 <a href="#both" style="color:#1a5fb4">08 节</a>。</p>
+  </div>
+
+  <!-- ================= 07 ================= -->
+  <h2 id="caseD"><span class="num">07</span>情况 D：死路</h2>
+
+  <div class="mtag"><b>情况 D</b><i>｜</i>入口：桥关 + 无 jar（或 enabled=false）<i>｜</i>出口：没有出口</div>
+
+  <p>图里没有这一支，但它是默认配置下的<strong>实际结局</strong>。三种成因，症状完全一样：</p>
+
+  <table>
+    <thead><tr><th style="width:60px">成因</th><th>怎么发生</th><th>为什么难发现</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>D1</b></td>
+        <td>没加 <code>micrometer-registry-otlp</code>，也没开桥</td>
+        <td>这是「只挂了一个 <code>-javaagent</code>」的默认状态</td>
+      </tr>
+      <tr>
+        <td><b>D2</b></td>
+        <td>加了 jar 但写了 <code>enabled=false</code>，同时桥也没开</td>
+        <td>依赖树看着「配了 OTLP」，实际两边都不通</td>
+      </tr>
+      <tr>
+        <td><b>D3</b></td>
+        <td>设了 <code>-Dotel.metrics.exporter=none</code>，后来才开桥</td>
+        <td>这个开关会关掉 agent 的<b>所有</b>指标出口，桥开了也没用</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>D3 值得单独说一句：它常出现在「我只要 trace，不要指标」的诉求里。后来有人打开桥想补指标，发现还是没数据，去查桥的开关、查依赖、查 Collector——全是对的，因为问题在更上游的一行 <code>otel.metrics.exporter=none</code>。</p>
+
+  <div class="callout danger">
+    <span class="label">D 支的统一症状</span>
+    <p><code>/actuator/metrics</code> 有数 → Collector 的 <code>otelcol_receiver_accepted_metric_points</code> 恒为 0 → trace 一切正常。<br>
+    这个组合几乎就是 D 支的指纹：<b>本地有、远端无、链路却通</b>。它和「Collector 挂了」的区别是后者连 trace 也没有。</p>
+  </div>
+
+  <p>想确认到底断在哪一环，只需要对照两个计数器：</p>
+
+  <div class="flow">
+    <div class="fnode mm"><b>/actuator/metrics</b><span>有数 = 埋点与 registry 是活的</span></div>
+    <div class="fnode mm"><b>桥开关</b><span>false 则断在这里</span></div>
+    <div class="fnode ot"><b>otel.metrics.exporter</b><span>none 则断在这里</span></div>
+    <div class="fnode ex"><b>4317 连通性</b><span>不通则断在这里</span></div>
+    <div class="fnode dead"><b>metric_points</b><span>仍为 0 = 确认 D 支</span></div>
+  </div>
+
+  <!-- ================= 08 ================= -->
+  <h2 id="both"><span class="num">08</span>让两套埋点同时被采集</h2>
+
+  <div class="mtag"><b>目标</b><i>｜</i>Micrometer 注解可用 + agent 原生指标不丢<i>｜</i>出口：同一条 4317</div>
+
+  <p>前七节都在回答「指标从哪条路出去」。这一节换一个问法：<strong>能不能既保留 Micrometer 的埋点方式，又保留 agent 字节码注入的那套指标？</strong>答案是能，而且官方 agent 里就是两个模块配套设计的——但<strong>只开其中一个，会得到「半通」状态</strong>：一部分指标出去了，另一部分静默消失，两边都不报错。</p>
+
+  <h3>两个模块，缺一不可</h3>
+
+  <table>
+    <thead><tr><th style="width:270px">模块（agent 2.33.0）</th><th style="width:330px">配置键</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>micrometer-1.5</code></td>
+        <td><code>otel.instrumentation.micrometer.enabled</code></td>
+        <td>建立桥本体 <code>OpenTelemetryMeterRegistry</code>，并把它挂进 Micrometer 的全局静态注册表</td>
+      </tr>
+      <tr>
+        <td><code>spring-boot-actuator-autoconfigure-2.0</code></td>
+        <td><code>otel.instrumentation.spring-boot-actuator-autoconfigure.enabled</code></td>
+        <td><b>只做接线</b>：把桥注册成 Spring 的 <code>MeterRegistry</code> bean，交给 Boot 的复合注册表</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <pre><code>-Dotel.instrumentation.micrometer.enabled=true
+-Dotel.instrumentation.spring-boot-actuator-autoconfigure.enabled=true</code></pre>
+
+  <p>两个模块在 agent 里都是 <code>disabled_by_default: true</code>，必须显式打开。第二个模块的 metadata 把职责边界写得毫不含糊：</p>
+
+  <div class="callout">
+    <span class="label">spring-boot-actuator-autoconfigure-2.0 / metadata.yaml</span>
+    <p>This instrumentation configures the OpenTelemetry Micrometer bridge to receive metrics from Spring Boot Actuator. <b>It does not produce telemetry on its own.</b></p>
+  </div>
+
+  <h3>桥到底挂在哪：三条源码事实</h3>
+
+  <ul>
+    <li><b>它默认关着，理由是「会重复」。</b><code>MicrometerInstrumentationModule.defaultEnabled()</code> 直接 <code>return false</code>，注释是一句抱怨：<code>// produces a lot of metrics that are already captured - e.g. JVM memory usage</code>。</li>
+    <li><b>桥的第一个挂载点是全局静态注册表。</b>agent 改写 <code>io.micrometer.core.instrument.Metrics</code> 的静态初始化，里面执行 <code>Metrics.addRegistry(meterRegistry())</code>。这意味着<strong>只有 <code>Metrics.counter(...)</code> 这类静态用法才被它覆盖</strong>。</li>
+    <li><b>Spring 的 <code>MeterRegistry</code> bean 靠第二个模块才能接上。</b>它向自动配置链里插一个 <code>@Configuration</code>，提供 <code>@Bean MeterRegistry otelMeterRegistry()</code>，用 <code>@AutoConfigureBefore(CompositeMeterRegistryAutoConfiguration)</code> 抢在复合注册表装配之前就位。</li>
+  </ul>
+
+  <p>那段注解的注释几乎就是对着这个问题写的：</p>
+
+  <pre><code>// the OTel registry should be added in addition to that fallback and not replace it
+@AutoConfigureAfter(SimpleMetricsExportAutoConfiguration.class)
+@AutoConfigureBefore(CompositeMeterRegistryAutoConfiguration.class)</code></pre>
+
+  <p>还有一处配套容易被忽略：<code>CompositeMeterRegistry.getRegistries()</code> 被 hook 成「把 OTel registry 排到最后」。因为桥只写不读，<code>/actuator/metrics</code> 必须从能读的注册表取数，否则端点会返回空。</p>
+
+  <div class="callout warn">
+    <span class="label">修正 06 节的一处判断</span>
+    <p>C1「桥替换了 primary bean，原 <code>OtlpMeterRegistry</code> 变成孤儿」在标准 agent 上<b>不会出现</b>。两个模块做的都是「增加」而不是「替换」，注释里明写了 <code>and not replace it</code>；C1 只会在有人自己声明 <code>@Primary MeterRegistry</code> 时发生。<b>真实形态是 C2</b>——桥作为成员加入复合注册表。</p>
+  </div>
+
+  <h3>代价：一开就是双份</h3>
+
+  <p>Boot 的 <code>MetricsAutoConfiguration</code> 与 Observation 自动配置本来就在往 <code>MeterRegistry</code> 里写，所以桥一通，两套指标会同时存在：</p>
+
+  <table>
+    <thead><tr><th style="width:120px">同一件事</th><th>Micrometer 侧</th><th>agent 侧</th><th>后果</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>HTTP 服务端</td>
+        <td><code>http.server.requests</code>（<code>uri</code>/<code>status</code>/<code>outcome</code>）</td>
+        <td><code>http.server.request.duration</code>（<code>url.path</code>/<code>http.response.status_code</code>）</td>
+        <td>名字不同，两条 series 并存；面板必须选定一套</td>
+      </tr>
+      <tr>
+        <td>JVM 内存</td>
+        <td><code>jvm.memory.used</code>，标签 <code>area</code>/<code>id</code></td>
+        <td><code>jvm.memory.used</code>，标签 <code>jvm.memory.type</code>/<code>pool.name</code></td>
+        <td><b>同名、不同标签</b>：不触发 <code>duplicate sample</code>，但求和类面板直接翻倍</td>
+      </tr>
+      <tr>
+        <td>GC</td>
+        <td><code>jvm.gc.pause</code></td>
+        <td><code>jvm.gc.duration</code></td>
+        <td>两套 SLO 口径，告警阈值不能共用</td>
+      </tr>
+      <tr>
+        <td>连接池</td>
+        <td><code>hikaricp.connections.active</code></td>
+        <td><code>db.client.connection.count</code></td>
+        <td>一个是池实现视角，一个是 semconv 视角，数量不一定相等</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>第二行是这张表里唯一会「骗人」的一行：名字一样、标签不一样，Prometheus 认为是两条不同的 series，两个数都保留；人眼看图时却以为是同一个指标被采了两次。</p>
+
+  <figure>
+    <svg viewBox="0 0 1400 580" role="img" aria-label="Micrometer 埋点与 agent 原生埋点汇入同一个 SdkMeterProvider，经同一条 OTLP/gRPC 连接发出">
+      <defs>
+        <marker id="bar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/>
+        </marker>
+      </defs>
+
+      <text x="60" y="40" font-size="11.5" fill="#a32d2d">可被 MeterFilter 拦截</text>
+      <text x="760" y="40" font-size="11.5" fill="#3b6d11">Micrometer 配置管不到</text>
+
+      <rect x="60" y="56" width="580" height="80" rx="8" fill="#fdf8f1" stroke="#e8d3b3"/>
+      <text x="80" y="86" font-size="12.5" font-weight="600" fill="#1f2937">业务代码 · Micrometer API</text>
+      <text x="80" y="110" font-size="11" fill="#6b7280">registry.timer(...) / @Timed / @Observed / Observation</text>
+
+      <rect x="760" y="56" width="580" height="80" rx="8" fill="#eef4fb" stroke="#8fb8e8"/>
+      <text x="780" y="86" font-size="12.5" font-weight="600" fill="#1f2937">框架边界 · 字节码注入</text>
+      <text x="780" y="110" font-size="11" fill="#6b7280">Tomcat / RestClient / JDBC / Kafka / JVM runtime</text>
+
+      <line x1="350" y1="136" x2="350" y2="180" stroke="#8b949e" stroke-width="1.3" marker-end="url(#bar2)"/>
+      <line x1="1050" y1="136" x2="1050" y2="180" stroke="#8b949e" stroke-width="1.3" marker-end="url(#bar2)"/>
+
+      <rect x="60" y="180" width="580" height="80" rx="8" fill="#fdf8f1" stroke="#e8d3b3"/>
+      <text x="80" y="210" font-size="12.5" font-weight="600" fill="#1f2937">OpenTelemetryMeterRegistry</text>
+      <text x="80" y="234" font-size="11" fill="#6b7280">单向桥：Micrometer 名字 + 字符串 tag，只写不读</text>
+
+      <rect x="760" y="180" width="580" height="80" rx="8" fill="#eef4fb" stroke="#8fb8e8"/>
+      <text x="780" y="210" font-size="12.5" font-weight="600" fill="#1f2937">原生 instrumentation</text>
+      <text x="780" y="234" font-size="11" fill="#6b7280">semconv 名字 + 类型化属性，与 span 同一次增强产出</text>
+
+      <line x1="350" y1="260" x2="350" y2="310" stroke="#8b949e" stroke-width="1.3" marker-end="url(#bar2)"/>
+      <line x1="1050" y1="260" x2="1050" y2="310" stroke="#8b949e" stroke-width="1.3" marker-end="url(#bar2)"/>
+
+      <rect x="60" y="310" width="1280" height="80" rx="8" fill="#f7f8fa" stroke="#c8d0da"/>
+      <text x="80" y="340" font-size="12.5" font-weight="600" fill="#1f2937">SdkMeterProvider（agent 内置，两套埋点是同一个实例）</text>
+      <text x="80" y="364" font-size="11" fill="#6b7280">PeriodicMetricReader 统一调度 —— 节奏由 otel.metric.export.interval 决定，不跟 management.metrics.export.step 走</text>
+
+      <line x1="700" y1="390" x2="700" y2="440" stroke="#8b949e" stroke-width="1.3" marker-end="url(#bar2)"/>
+
+      <rect x="60" y="440" width="1280" height="80" rx="8" fill="#f7f8fa" stroke="#c8d0da"/>
+      <text x="80" y="470" font-size="12.5" font-weight="600" fill="#1f2937">OtlpGrpcMetricExporter → Collector :4317</text>
+      <text x="80" y="494" font-size="11" fill="#6b7280">同一条连接、同一个 Resource、同一个 service.name —— 只是一条连接上跑着两套词表</text>
+
+      <line x1="350" y1="520" x2="350" y2="544" stroke="#c8d0da" stroke-dasharray="3 3"/>
+      <line x1="1050" y1="520" x2="1050" y2="544" stroke="#c8d0da" stroke-dasharray="3 3"/>
+      <text x="350" y="560" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#a35a11" text-anchor="middle">http.server.requests</text>
+      <text x="1050" y="560" font-size="11.5" font-family="ui-monospace,Consolas,monospace" fill="#1a5fb4" text-anchor="middle">http.server.request.duration</text>
+    </svg>
+    <figcaption>图 3 · 两套埋点并不冲突：它们在 <code>SdkMeterProvider</code> 处汇合，共用一条 4317 连接。真正需要决定的不是「用哪套」，而是「每套负责哪一段」。</figcaption>
+  </figure>
+
+  <h3>正确形态：分工，不是叠加</h3>
+
+  <p>关键性质：<strong><code>MeterFilter</code> 只作用在 Micrometer → OTel 这条链上，碰不到 agent 原生指标。</strong>所以它正好是一把尺度合适的刀——在 Micrometer 侧把与 agent 重叠的部分砍掉，剩下的就是纯业务指标。</p>
+
+  <pre><code>@Bean
+MeterFilter agentOwnsInfrastructure() {
+    return MeterFilter.deny(id -&gt; {
+        String n = id.getName();
+        return n.startsWith("http.") || n.startsWith("jvm.") || n.startsWith("system.")
+            || n.startsWith("process.") || n.startsWith("db.") || n.startsWith("tomcat.")
+            || n.startsWith("hikaricp.") || n.startsWith("executor.") || n.startsWith("spring.");
+    });
+}</code></pre>
+
+  <p>等价但更啰嗦的写法是逐条关：<code>management.metrics.enable.http.server.requests=false</code>。前缀 deny 一次覆盖未来新增的同类指标，省得每上一个组件再补一行。</p>
+
+  <p>砍完之后分工就清晰了：</p>
+
+  <div class="cards">
+    <div class="card good">
+      <div class="tag">agent 负责基础设施</div>
+      <p>HTTP / JDBC / Kafka / JVM / 进程。保留 semconv 名字与低基数属性，与 span 天然同源，exemplar 通路完整。</p>
+    </div>
+    <div class="card neutral">
+      <div class="tag">Micrometer 负责业务</div>
+      <p><code>order.created</code>、<code>payment.duration</code> 这类只属于你的指标。写法留在团队熟悉的 API 上，出口仍是同一条 OTLP。</p>
+    </div>
+  </div>
+
+  <h3>三个坑</h3>
+
+  <table>
+    <thead><tr><th style="width:180px">坑</th><th>表现</th><th>处理</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>注解空转</b></td>
+        <td><code>@Timed</code> 需要显式声明 <code>TimedAspect</code> bean，<code>@Observed</code> 需要 <code>ObservedAspect</code>；Boot 两个都不自动注册。漏了就是「注解写了、图上没有」</td>
+        <td>两个 <code>@Bean</code> 补上；<code>@Observed</code> 还会顺带产出 span，与 agent 的 span 重复，业务指标建议只用 <code>@Timed</code> 或直接 <code>MeterRegistry</code></td>
+      </tr>
+      <tr>
+        <td><b>桥是有损的</b></td>
+        <td>tag 只有字符串：<code>http.response.status_code</code> 的 int 在桥上变成 string；Micrometer 的客户端百分位（<code>publishPercentiles</code>）在 OTel 模型里没有对应物</td>
+        <td>接受类型退化；百分位改用直方图，或打开实验开关 <code>otel.instrumentation.micrometer.experimental.histogram-gauges.enabled=true</code> 让它降级成 gauge</td>
+      </tr>
+      <tr>
+        <td><b>多引一个 OTLP registry</b></td>
+        <td>顺手加了 <code>micrometer-registry-otlp</code>，多出第三条 4318 通道，而 Collector 只开 gRPC，于是每个 step 静默丢一批（见 05 节）</td>
+        <td>不要引这个 jar；桥已经能把 Micrometer 指标从 4317 送出去，不需要它</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>另外两个可选参数值得知道，它们都写在 <code>MicrometerSingletons</code> 里：<code>otel.instrumentation.micrometer.base-time-unit</code>（默认从 Micrometer 的 <code>baseTimeUnit</code> 推导）、<code>otel.instrumentation.micrometer.prometheus-mode.enabled</code>（打开后桥直接输出 Micrometer 风格的 <code>_bucket</code>/<code>_count</code>，而不是 OTel histogram 转换出来的形态）。</p>
+
+  <h3>怎么确认真的接上了</h3>
+
+  <div class="flow">
+    <div class="fnode mm"><b>打印类名</b><span>registry.getClass() 与 getRegistries() 成员</span></div>
+    <div class="fnode mm"><b>看两套名字</b><span>Collector 挂 debug exporter，requests 与 request.duration 是否都在</span></div>
+    <div class="fnode ot"><b>对一次数</b><span>同一窗口的 _count 应接近但不相等（路径匹配规则不同）</span></div>
+    <div class="fnode ex"><b>关桥复跑</b><span>业务指标整体消失 = 证明它确实走桥</span></div>
+  </div>
+
+  <div class="callout rule">
+    <span class="label">一句话结论</span>
+    <p>两套都能采集，但不要「都采全」：<b>开两个模块 → 用 <code>MeterFilter</code> 把重叠部分交给 agent → Micrometer 只留业务指标</b>。这样你得到的是「一个出口、两套词表、零重叠」，而不是「一个出口、两份账单、对不上的两个数」。</p>
+  </div>
+
+  <!-- ================= 09 ================= -->
+  <h2 id="matrix"><span class="num">09</span>七问对照总表</h2>
+
+  <p>把四种情况压进一张表。注意 ①③⑥ 三列完全相同——这就是第 03 节的结论在表上的样子。</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:86px">情况</th>
+        <th>① 埋点 API</th>
+        <th>② 聚合 / 缓冲</th>
+        <th>③ 语义 / 模型</th>
+        <th>④ 方式</th>
+        <th>⑤ 能力归属</th>
+        <th>⑥ wire</th>
+        <th>⑦ 失败兜底</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>A</b><br><span style="color:#8b949e;font-size:12px">无 jar / 关掉</span></td>
+        <td>Micrometer</td>
+        <td>OTel SDK<br><span style="color:#8b949e">cumulative · 60s · 不对齐</span></td>
+        <td>Micrometer 名<br>+ OTel 模型</td>
+        <td>push<br><b>4317</b> gRPC</td>
+        <td><b>agent 的 SDK</b></td>
+        <td>OTel proto</td>
+        <td>丢弃 + warn<br><span style="color:#3b6d11">可自愈</span></td>
+      </tr>
+      <tr>
+        <td><b>B</b><br><span style="color:#8b949e;font-size:12px">jar + 默认</span></td>
+        <td>Micrometer</td>
+        <td>Micrometer step<br><span style="color:#8b949e">delta · 整分对齐</span></td>
+        <td>Micrometer 名<br>+ OTel 模型</td>
+        <td>push<br><b>4318</b> HTTP</td>
+        <td><b>Micrometer</b><br><span style="color:#8b949e">PushMeterRegistry</span></td>
+        <td>OTel proto</td>
+        <td>不重试<br><span style="color:#a32d2d">永久空洞</span></td>
+      </tr>
+      <tr>
+        <td><b>C1</b><br><span style="color:#8b949e;font-size:12px">孤儿</span></td>
+        <td>Micrometer</td>
+        <td>只有 OTel SDK 在实际工作</td>
+        <td>同 A</td>
+        <td>push 4317<br><span style="color:#8b949e">4318 空转</span></td>
+        <td>agent SDK</td>
+        <td>OTel proto</td>
+        <td>同 A</td>
+      </tr>
+      <tr>
+        <td><b>C2</b><br><span style="color:#8b949e;font-size:12px">双发</span></td>
+        <td>Micrometer</td>
+        <td>两套并行（cum + step）</td>
+        <td>同名不同源</td>
+        <td>push ×2<br>4317 + 4318</td>
+        <td>两套</td>
+        <td>OTel proto</td>
+        <td>两条都在丢<br><span style="color:#a32d2d">且互相掩盖</span></td>
+      </tr>
+      <tr>
+        <td><b>D</b><br><span style="color:#8b949e;font-size:12px">死路</span></td>
+        <td>Micrometer</td>
+        <td>Micrometer 本地累加<br><span style="color:#8b949e">无缓冲、无导出</span></td>
+        <td>不产生语义</td>
+        <td><b>无</b></td>
+        <td><b>无人负责</b></td>
+        <td>无</td>
+        <td>数据留在堆里</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>表上三个值得记住的点</h3>
+
+  <ol>
+    <li><b>② 和 ⑤ 是同一件事的两面。</b> 聚合发生在谁那里，调度能力就大概率也在谁那里——除了 B 支，它是唯一「Micrometer 既聚合又调度」的形态，所以它也是唯一一个「改 OTel 配置没用」的形态。</li>
+    <li><b>⑦ 是这张表里唯一影响 SLA 的一列。</b> A 支丢批能自愈，B 支丢批永久。所以从 A 换到 B，监控面板不用改，但「数据完整性」的保证等级降了一档。</li>
+    <li><b>D 支的 ② 那格写的是「本地累加」。</b> 严格说它连累加都未必有——如果 <code>MeterRegistry</code> 是 <code>CompositeMeterRegistry</code> 且成员为空，写入会被静默丢弃，<code>/actuator/metrics</code> 也查不到。这是 D 支里最难查的一种变体。</li>
+  </ol>
+
+  <!-- ================= 09 ================= -->
+  <h2 id="manual"><span class="num">10</span>判定手册</h2>
+
+  <p>按成本从低到高排。前三步都是静态的，不需要重启。</p>
+
+  <h3>第 1 步 · 看依赖（10 秒）</h3>
+
+  <pre><code>mvn -q dependency:tree -Dincludes=io.micrometer:micrometer-registry-otlp
+unzip -l target/*.jar | grep -i "micrometer-registry-otlp"</code></pre>
+
+  <p>没有 → 直接是 A 或 D，跳到第 3 步判桥。<br>有 → 进第 2 步。</p>
+
+  <h3>第 2 步 · 看开关</h3>
+
+  <pre><code>grep -rn "otlp.metrics.export" src/main/resources Dockerfile k8s/ 2&gt;/dev/null
+env | grep -iE "MANAGEMENT_OTLP|OTEL_METRICS_EXPORTER"</code></pre>
+
+  <table>
+    <thead><tr><th style="width:280px">查到什么</th><th>结论</th></tr></thead>
+    <tbody>
+      <tr><td>没有任何 <code>otlp.metrics.export</code></td><td><b>B</b>（默认启用，指向 4318）</td></tr>
+      <tr><td><code>enabled=false</code></td><td>回到 <b>A 或 D</b>，看第 3 步</td></tr>
+      <tr><td><code>OTEL_METRICS_EXPORTER=none</code></td><td>无论哪支都<b>不通</b>，先删掉它</td></tr>
+    </tbody>
+  </table>
+
+  <h3>第 3 步 · 看桥开关</h3>
+
+  <pre><code>ps -ef | grep javaagent | tr ' ' '\n' | grep -i "micrometer"
+env | grep OTEL_INSTRUMENTATION_MICROMETER</code></pre>
+
+  <p>没查到 → 桥是关的（默认），那么「无 jar」和「enabled=false」都指向 <b>D</b>。</p>
+
+  <h3>第 4 步 · 看连接（到这里必须重启，成本上升）</h3>
+
+  <pre><code># 应用侧
+ss -tnp | grep -E ':(4317|4318)'
+
+# Collector 侧：唯一不会说谎的计数器
+curl -s localhost:8888/metrics | grep otelcol_receiver_accepted_metric_points</code></pre>
+
+  <div class="callout warn">
+    <span class="label">这一步有个必须避开的坑</span>
+    <p><b>看到 4317 有 ESTABLISHED 不能推出「指标走 gRPC」</b>——trace 常年占着这条连接。必须让 <code>metric_points</code> 从 0 变成非 0，才能证明指标真的从这条路进来了。只看端口，是这张判别图最容易翻车的地方，脚注那句话就是为它写的。</p>
+  </div>
+
+  <h3>第 5 步 · 一锤定音</h3>
+
+  <p>把第 06 节那段 <code>ApplicationRunner</code> 加进去，看打印出的类名。这一步能同时区分 A / B / C1 / C2，是整个手册里信息密度最高的一行日志。建议长期保留在启动日志里。</p>
+
+  <h3>第 6 步 · 兜底验证</h3>
+
+  <p>给 Collector 临时挂一个 <code>debug</code> exporter，看未经末端转换的原名：</p>
+
+  <ul>
+    <li><code>http.server.requests</code>（点分、复数）→ 来自 Micrometer，A 或 B 都有；</li>
+    <li>数据点时间戳卡整分 → <b>B</b>（step 缓冲）；</li>
+    <li>时间戳从启动时刻起算、不对齐 → <b>A</b>（PeriodicMetricReader）；</li>
+    <li>同一个 Resource 下同一个指标名出现两组不同节奏的点 → <b>C2</b>。</li>
+  </ul>
+
+  <!-- ================= 10 ================= -->
+  <h2 id="impact"><span class="num">11</span>对你的三条链各有什么影响</h2>
+
+  <p>这张图只决定指标。你体系里的另外两条链不受它影响，但「关联能力」会受影响——这是选分支时真正该权衡的东西。</p>
+
+  <table>
+    <thead><tr><th style="width:120px">链路</th><th>是否受这张图影响</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>指标</b></td>
+        <td style="color:#a32d2d"><b>完全由它决定</b></td>
+        <td>4317 还是 4318、谁来调度、丢批能否自愈，全看走了哪一支</td>
+      </tr>
+      <tr>
+        <td><b>Trace</b></td>
+        <td style="color:#3b6d11"><b>不受影响</b></td>
+        <td>始终由 agent 的 <code>SdkTracerProvider</code> + <code>BatchSpanProcessor</code> 走 4317。除非你改了 <code>otel.exporter.otlp.protocol</code>，否则它和指标选哪支无关</td>
+      </tr>
+      <tr>
+        <td><b>日志</b></td>
+        <td style="color:#3b6d11"><b>完全不受影响</b></td>
+        <td>SLF4J → Logback → 文件 → filebeat → Kafka。这条链<b>不经过 OTel 一步</b>，图上的任何选择都碰不到它</td>
+      </tr>
+      <tr>
+        <td><b>三者的关联</b></td>
+        <td style="color:#a32d2d"><b>受影响</b></td>
+        <td>见下</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>被影响的那一格：指标 → trace 的跳转</h3>
+
+  <p>A 支的指标由 OTel SDK 产出，理论上可以在数据点上带 <b>exemplar</b>（把某个样本关联到当时的 <code>trace_id</code>），这样 Grafana 上能从一条 latency 尖刺直接跳到那条 trace。B 支的指标经过 Micrometer 的 step 缓冲，<strong>exemplar 这条通路不存在</strong><span class="badge wait">待核对</span>（OTel Java SDK 需要显式设置 exemplar filter，agent 是否默认开启需实测）。</p>
+
+  <p>换句话说：</p>
+
+  <div class="verdict">
+    <b>选 B 支的代价不是「换个端口」，而是「指标和 trace 失去最后一公里的连接」。</b>日志侧倒是不受影响——它本来就只靠 MDC 里的 <code>trace_id</code> 手工关联，指标走哪条都一样。
+  </div>
+
+  <h3>还有一处隐性成本：两条出口的运维面不同</h3>
+
+  <div class="kv">
+    <div>A 支（4317）</div><div>Collector 只需一个 grpc receiver；指标与 trace 同 endpoint、同 TLS 配置、同认证</div>
+    <div>B 支（4318）</div><div>Collector 要额外开 http receiver；多一套端口、一套 TLS、一套防火墙规则；两套 exporter 的证书配置要各自维护</div>
+    <div>混合（C2）</div><div>以上两套都要，还要处理重复样本</div>
+  </div>
+
+  <p>对「指标和 trace 都走 gRPC」的现状来说，A 支是唯一不需要扩运维面的选择。</p>
+
+  <!-- ================= 11 ================= -->
+  <h2 id="decision"><span class="num">12</span>结论与建议</h2>
+
+  <h3>三句话结论</h3>
+
+  <ol>
+    <li><b>这张图的两个「agent 桥」终点，都挂在「桥开关 = true」这个前提上</b>，而它默认是 false。所以图的第一层判定（有没有 jar）在默认配置下其实不决定结果——<b>决定结果的是桥开没开</b>。</li>
+    <li><b>「有 jar」这一支的默认结局是 4318</b>（<code>matchIfMissing = true</code>），而你的 Collector 只开 4317。这意味着<b>只要往 pom 里加这个依赖，指标就会静默全丢</b>，不需要任何配置动作。</li>
+    <li><b>图选的是「谁调度、从哪发」，不是「什么语义」。</b>所以无论走哪条，指标名都不变、面板都不用改；变的只有 ② 聚合方式、⑤ 能力归属、⑦ 失败语义，以及指标→trace 的跳转能力。</li>
+  </ol>
+
+  <h3>给你的具体建议</h3>
+
+  <div class="cards">
+    <div class="card good">
+      <div class="tag">保持现状（推荐）</div>
+      <p>只走 <b>A 支</b>：<code>-Dotel.instrumentation.micrometer.enabled=true</code>，<b>不要</b>引入 <code>micrometer-registry-otlp</code>。指标与 trace 共用 4317，Collector 不用改。</p>
+    </div>
+    <div class="card good">
+      <div class="tag">已加了 jar 但不用它</div>
+      <p>显式写 <code>management.otlp.metrics.export.enabled=false</code>。这与删掉依赖等价，且留下了注释的位置——比删依赖更容易被后人看懂。</p>
+    </div>
+    <div class="card neutral">
+      <div class="tag">确实要用 B 支</div>
+      <p>先给 Collector 加 <code>protocols.http.endpoint: 0.0.0.0:4318</code>，再显式配 <code>management.otlp.metrics.export.url</code>，并接受 delta 语义与无 exemplar。</p>
+    </div>
+    <div class="card bad">
+      <div class="tag">不要做</div>
+      <p>同时开桥和 <code>OtlpMeterRegistry</code>（C2）。它不会「多一层保险」，只会让同一份业务被记两遍，而两边看起来都正常。</p>
+    </div>
+  </div>
+
+  <h3>一条可以贴进 runbook 的自查</h3>
+
+  <pre><code># 1. 有没有多引入 OTLP registry
+mvn -q dependency:tree -Dincludes=io.micrometer:micrometer-registry-otlp
+
+# 2. 桥开没开（默认 false）
+ps -ef | grep javaagent | tr ' ' '\n' | grep -i micrometer
+
+# 3. 指标到底从哪出去（必须配 metric_points 判，不能只看端口）
+ss -tnp | grep -E ':(4317|4318)'
+curl -s collector:8888/metrics | grep otelcol_receiver_accepted_metric_points</code></pre>
+
+  <div class="callout rule">
+    <p>最后提醒一句：<strong>这张判别树最大的价值不是「知道自己在哪一支」，而是「知道另外几支长什么样」。</strong>因为它们之间没有互斥检查——Boot 不会因为桥接管了 registry 就拒绝创建 <code>OtlpMeterRegistry</code>，agent 也不会因为你在 pom 里加了 OTLP 就关掉自己的 exporter。两个都装，两个都跑，谁都不报错。</p>
+  </div>
+
+  <footer>
+    <p><b>相关文档</b></p>
+    <ul>
+      <li><code>观测体系.md</code> 3.1–3.2 — 证据链与四层判别法（本图的展开版）</li>
+      <li><code>观测体系.md</code> 5.x — Logback / MDC / filebeat→Kafka 那条旁路</li>
+      <li><code>指标来源五种形态.html</code> — 把范围扩到「纯 OTel 原生」「Prometheus 直出」的完整形态谱</li>
+      <li><code>Micrometer&amp;OpenTelemetry.md</code> 4.9 — 七问总表的原始出处</li>
+    </ul>
+    <p style="margin-top:18px">2026-11-01 · 标注：<span class="badge ok">已核实</span> 源码可确认 · <span class="badge mid">推定</span> 机制推理，附验证方法 · <span class="badge wait">待核对</span> 依赖具体版本</p>
+  </footer>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.outline a'));
+  var items = links.map(function (a) {
+    return { link: a, el: document.getElementById(a.getAttribute('href').slice(1)) };
+  }).filter(function (i) { return !!i.el; });
+  if (!items.length) return;
+  var aside = document.querySelector('.outline');
+  var current = -1;
+
+  function sync() {
+    var line = 140;
+    var idx = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].el.getBoundingClientRect().top <= line) idx = i;
+      else break;
+    }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      idx = items.length - 1;
+    }
+    if (idx === current) return;
+    current = idx;
+    links.forEach(function (a, i) { a.classList.toggle('active', i === idx); });
+    if (!aside || !aside.offsetParent) return;
+    var active = links[idx];
+    if (!active) return;
+    var box = active.getBoundingClientRect();
+    var ob = aside.getBoundingClientRect();
+    if (box.top < ob.top + 40 || box.bottom > ob.bottom - 20) {
+      aside.scrollTop += box.top - ob.top - ob.height / 2;
+    }
+  }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; sync(); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  window.addEventListener('hashchange', function () { setTimeout(sync, 80); });
+  sync();
+})();
+</script>
+</body>
+</html>

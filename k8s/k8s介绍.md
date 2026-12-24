@@ -806,7 +806,117 @@ options ndots:5
 
 ---
 
-### 6.12 一张总复习表：所有 IP / 端口 / 名词大汇总
+### 6.12 Service、ClusterIP、CoreDNS、PodIP 是如何配合的
+
+> 前面 6.5~6.10 分别讲了 Service、ClusterIP 和 CoreDNS 各自的原理，本节把它们**串成一条完整链路**——这是 SpringCloud 应用搬进 K8s 后用得最多的一条路径：`order Pod` 调用 `http://user-service:80`，从发起到收到响应，四个对象各自在哪个环节出手。
+
+#### 6.12.1 四个角色各管什么
+
+| 角色 | 本质 | 稳定性 | 谁维护 | 一句话职责 |
+|------|------|--------|--------|-----------|
+| **PodIP** | 真实网络端点（Pod 的 eth0） | ❌ Pod 每次重建必变 | CNI 分配 | 真正收发包干活的地址 |
+| **ClusterIP** | 虚拟 VIP，只存在于 iptables/ipvs 规则里，没有任何网卡拥有它 | ✅ Service 对象存活期间不变（删除重建会换） | API Server 分配 + kube-proxy 落规则 | 给一群会漂移的 PodIP 一个**稳定入口** |
+| **Service** | 一条「稳定名字 + VIP + selector」规则；配套 `EndpointSlice` 记录后端 PodIP 清单 | ✅ 名字由你定，永不漂移 | API Server 存 etcd，Endpoint Controller 生成 Endpoints | 服务发现的**登记处** |
+| **CoreDNS** | 集群 DNS 服务器（ClusterIP 固定 10.96.0.10） | — | CoreDNS Deployment，watch 着 Service/EndpointSlice | 把**服务名翻译成 ClusterIP** |
+
+> 🎯 一句话分工：**CoreDNS 解决「叫什么」，ClusterIP 解决「找谁最稳」，Service/EndpointSlice 解决「谁在线」，PodIP 解决「包最终发给谁」。**
+
+#### 6.12.2 一条请求的完整时序
+
+`order Pod（10.244.1.2）` 里执行 `curl http://user-service:80/user/1`：
+
+```
+order Pod
+   │ ① 应用先查 DNS：读 /etc/resolv.conf → nameserver 10.96.0.10（CoreDNS）
+   │    问：「user-service.default.svc.cluster.local 的 IP 是什么？」
+   ▼
+CoreDNS（它一直 watch 着 API Server 里的 Service / EndpointSlice）
+   │ ② 返回 A 记录：10.96.124.37（ClusterIP），结果带短 TTL 缓存
+   ▼
+order Pod
+   │ ③ 发起 TCP 连接：SYN → dst=10.96.124.37:80
+   │    （注意：这个 IP 不属于任何真实网卡，包发出去就是奔着 iptables 规则去的）
+   ▼
+order Pod 所在 Node 的内核（iptables nat 表，规则由 kube-proxy 写好）
+   │ ④ KUBE-SERVICES 链匹配 dst=10.96.124.37:80
+   │    → KUBE-SVC-XXX 链在多个 KUBE-SEP-XXX（每个对应一个 PodIP:Port）里随机挑一个
+   │    → DNAT：dst 由 10.96.124.37:80 改写为 10.244.2.5:8080（user Pod 的 PodIP）
+   ▼
+   │ ⑤ CNI 接手：按目标 PodIP 做真实转发（同 Node 走网桥，跨 Node 走 VXLAN/BGP）
+   ▼
+user Pod（10.244.2.5:8080）收到请求、处理、回包
+   │ ⑥ 回程包经过 conntrack：src 由 10.244.2.5:8080 反向改写回 10.96.124.37:80
+   ▼
+order Pod 收到响应——它全程只看到「自己在和 10.96.124.37:80 通话」，
+根本不知道（也不需要知道）背后是哪个 PodIP
+```
+
+每一步的责任组件：
+
+| 步骤 | 干活的组件 | 关键动作 |
+|------|-----------|----------|
+| ①② DNS 解析 | CoreDNS | watch Service/EndpointSlice，服务名 → ClusterIP |
+| ③ 发起连接 | 应用自己 | 目的地写的是 ClusterIP（虚拟 IP） |
+| ④ DNAT + 负载均衡 | kube-proxy 写的 iptables/ipvs 规则 | 从 EndpointSlice 的 PodIP 清单里选一个后端 |
+| ⑤ 按 PodIP 转发 | CNI（Flannel/Calico） | 虚拟 IP 已还原为真实 IP，按普通网络路由 |
+| ⑥ 回程改写 | conntrack | 双方都以为在和 ClusterIP 通话，连接对称 |
+
+#### 6.12.3 三层视角：数据存哪、规则谁写、DNS 谁管
+
+创建一个 Service 后，系统里会发生一串连锁反应（三者**异步**生效）：
+
+```
+控制平面（etcd 里存什么）                数据平面（每个 Node 上谁干活）
+────────────────────────────           ────────────────────────────
+Service（名字/VIP/selector）──┬─► kube-proxy watch ──► 本 Node 的 iptables/ipvs 规则
+                             │
+EndpointSlice（PodIP:Port 清单）┤
+                             └─► CoreDNS watch ──► DNS 记录：user-service → 10.96.124.37
+```
+
+1. `kubectl create` Service → API Server 写入 etcd
+2. Endpoint Controller 根据 selector 匹配到 3 个 Pod → 生成 `EndpointSlice`（后端清单）
+3. 每个 Node 上的 kube-proxy watch 到变化 → 更新本机 iptables/ipvs 转发规则
+4. CoreDNS watch 到变化 → 更新 DNS 记录
+
+> ⚠️ 因为是异步的，**新 Service 刚创建的几秒内可能出现「解析不到」或「连接拒绝」**，这是正常现象，不是故障。
+
+#### 6.12.4 这套配合为什么能解决微服务的核心问题
+
+| 直连 PodIP 的世界 | Service + ClusterIP + CoreDNS 的世界 |
+|-------------------|--------------------------------------|
+| Pod 一重建 IP 就变，调用方全挂 | ClusterIP / 服务名稳定，Pod 随便漂 |
+| 多副本要自己维护后端列表 | EndpointSlice 自动维护，kube-proxy 内核层分流 |
+| 每个服务记一串 IP | 只记服务名，CoreDNS 负责翻译 |
+| 扩缩容要通知所有调用方 | 扩缩容只改 EndpointSlice，全集群自动生效 |
+
+三个标识的稳定性排序（**业务代码应该依赖最稳的那个**）：
+
+| 标识 | 什么时候会变 |
+|------|--------------|
+| DNS 服务名（`user-service`） | 只要 Service 名字不变，**永远不变** ← 代码里写这个 |
+| ClusterIP | Service 对象存活期间不变；Service 删了重建会换 |
+| PodIP | Pod 每次重建/漂移**必变** ← 只能被系统内部使用 |
+
+#### 6.12.5 特例与常见的坑
+
+1. **ClusterIP ping 不通是正常的**：ICMP 包不走 nat 表，没有 DNAT 规则处理它（详见 6.8 节 Step 3）。测试必须带端口：`curl 10.96.124.37:80`
+2. **Headless Service（`clusterIP: None`）**：不分配 VIP，CoreDNS 直接返回**所有后端 PodIP 的 A 记录**，由客户端自己挑选。StatefulSet 部署的有状态服务（每个副本有稳定的编号域名 `pod-0.xxx-svc`）靠它工作。对应 SpringCloud 里「绕过服务端 LB、客户端自己做负载均衡」的场景
+3. **`ndots:5` 带来的额外查询**：Pod 里访问外部域名 `example.com` 时，会先按 search 域拼接成 `example.com.default.svc.cluster.local` 等逐个尝试，多几次无效 DNS 查询后才命中。CoreDNS 有缓存所以一般无感，但外部域名解析慢时可以写全 FQDN（末尾加点）绕过
+4. **DNS 缓存延迟**：CoreDNS 对解析结果有短 TTL 缓存；Pod 扩缩容后，个别调用方可能短暂拿到已消失的 PodIP——重试即可恢复，这也是 K8s 应用要配「连接重试」的原因之一
+
+#### 6.12.6 与 SpringCloud 的对应
+
+| SpringCloud 组件 | 这条链路里的对应物 | 关键差异 |
+|------------------|-------------------|----------|
+| Eureka/Nacos 服务注册 | EndpointSlice 自动生成（selector 匹配即「注册」，无需心跳上报） | 注册是声明式的，没有注册中心单点 |
+| 客户端拉取服务列表 | DNS 查询（CoreDNS 返回 ClusterIP） | 客户端拿到的是 1 个 VIP，不是 N 个 PodIP |
+| Ribbon 客户端侧负载均衡 | kube-proxy 在**内核侧**做 LB（DNAT 随机/轮询） | LB 点从 JVM 进程挪到了 Node 内核；要按请求粒度分流仍需 SDK 或 Mesh（见第十四章） |
+| `RestTemplate("user-service")` 按服务名调用 | 完全一致：K8s 原生就支持服务名调用 | 代码几乎不用改，这是 SpringCloud 迁移最平滑的部分 |
+
+---
+
+### 6.13 一张总复习表：所有 IP / 端口 / 名词大汇总
 
 | 名词 | 属于哪个网段？| 是真实 IP 吗？| 谁来创建/维护？| 小白一句话 |
 |------|-------------|-------------|----------------|----------|
