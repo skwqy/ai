@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 242" width="680" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<style>
+.t{font-size:15px;font-weight:600;fill:#1f2937}
+.n{font-size:13px;fill:#1f2937}
+.s{font-size:11px;fill:#6b7280}
+.c{font-size:12px;fill:#4b5563}
+.m{font-size:11px;fill:#1e40af;font-weight:600}
+.m2{font-size:11px;fill:#0f766e;font-weight:600}
+</style>
+<text class="t" x="30" y="27">一周的时间安排</text>
+<rect x="42" y="131" width="56" height="45" rx="4" fill="#93c5fd"/>
+<rect x="132" y="131" width="56" height="45" rx="4" fill="#93c5fd"/>
+<rect x="222" y="131" width="56" height="45" rx="4" fill="#93c5fd"/>
+<rect x="312" y="131" width="56" height="45" rx="4" fill="#93c5fd"/>
+<rect x="402" y="131" width="56" height="45" rx="4" fill="#93c5fd"/>
+<rect x="492" y="131" width="56" height="45" rx="4" fill="#93c5fd"/>
+<rect x="582" y="86" width="56" height="90" rx="4" fill="#5eead4"/>
+<text class="m" x="70" y="124" text-anchor="middle" dominant-baseline="central">15–20 分钟</text>
+<text class="m" x="160" y="124" text-anchor="middle" dominant-baseline="central">15–20 分钟</text>
+<text class="m" x="250" y="124" text-anchor="middle" dominant-baseline="central">15–20 分钟</text>
+<text class="m" x="340" y="124" text-anchor="middle" dominant-baseline="central">15–20 分钟</text>
+<text class="m" x="430" y="124" text-anchor="middle" dominant-baseline="central">15–20 分钟</text>
+<text class="m" x="520" y="124" text-anchor="middle" dominant-baseline="central">15–20 分钟</text>
+<text class="m2" x="610" y="79" text-anchor="middle" dominant-baseline="central">30–40 分钟</text>
+<line x1="30" y1="176" x2="650" y2="176" stroke="#9ca3af" stroke-width="1"/>
+<text class="n" x="70" y="194" text-anchor="middle" dominant-baseline="central">周一</text>
+<text class="n" x="160" y="194" text-anchor="middle" dominant-baseline="central">周二</text>
+<text class="n" x="250" y="194" text-anchor="middle" dominant-baseline="central">周三</text>
+<text class="n" x="340" y="194" text-anchor="middle" dominant-baseline="central">周四</text>
+<text class="n" x="430" y="194" text-anchor="middle" dominant-baseline="central">周五</text>
+<text class="n" x="520" y="194" text-anchor="middle" dominant-baseline="central">周六</text>
+<text class="n" x="610" y="194" text-anchor="middle" dominant-baseline="central">周日</text>
+<text class="s" x="70" y="212" text-anchor="middle" dominant-baseline="central">待复习题</text>
+<text class="s" x="160" y="212" text-anchor="middle" dominant-baseline="central">待复习题</text>
+<text class="s" x="250" y="212" text-anchor="middle" dominant-baseline="central">待复习题</text>
+<text class="s" x="340" y="212" text-anchor="middle" dominant-baseline="central">待复习题</text>
+<text class="s" x="430" y="212" text-anchor="middle" dominant-baseline="central">待复习题</text>
+<text class="s" x="520" y="212" text-anchor="middle" dominant-baseline="central">待复习题</text>
+<text class="s" x="610" y="212" text-anchor="middle" dominant-baseline="central">归档本周试卷</text>
+<text class="s" x="70" y="228" text-anchor="middle" dominant-baseline="central">变式题</text>
+<text class="s" x="160" y="228" text-anchor="middle" dominant-baseline="central">变式题</text>
+<text class="s" x="250" y="228" text-anchor="middle" dominant-baseline="central">变式题</text>
+<text class="s" x="340" y="228" text-anchor="middle" dominant-baseline="central">变式题</text>
+<text class="s" x="430" y="228" text-anchor="middle" dominant-baseline="central">变式题</text>
+<text class="s" x="520" y="228" text-anchor="middle" dominant-baseline="central">变式题</text>
+<text class="s" x="610" y="228" text-anchor="middle" dominant-baseline="central">看薄弱统计</text>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 192" width="680" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<style>
+.t{font-size:15px;font-weight:600;fill:#1f2937}
+.th{font-size:14px;font-weight:600;fill:#1f2937}
+.ts{font-size:12px;fill:#4b5563}
+.c{font-size:12px;fill:#6b7280}
+.b{fill:#eff6ff;stroke:#93c5fd;stroke-width:1}
+.a{fill:#fffbeb;stroke:#fcd34d;stroke-width:1}
+.ah{font-size:12px;font-weight:600;fill:#92400e}
+.al{font-size:11px;fill:#78350f}
+.ar{fill:none;stroke:#6b7280;stroke-width:1.5;marker-end:url(#ah)}
+</style>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<text class="t" x="40" y="27">一张试卷从拍照到交给 AI</text>
+<rect class="b" x="40" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="94" y="64" text-anchor="middle" dominant-baseline="central">整页拍照</text>
+<text class="ts" x="94" y="82" text-anchor="middle" dominant-baseline="central">一页一张</text>
+<line class="ar" x1="148" y1="74" x2="161" y2="74"/>
+<rect class="b" x="163" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="217" y="64" text-anchor="middle" dominant-baseline="central">传输原图</text>
+<text class="ts" x="217" y="82" text-anchor="middle" dominant-baseline="central">微信选「原图」</text>
+<line class="ar" x1="271" y1="74" x2="284" y2="74"/>
+<rect class="b" x="286" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="340" y="64" text-anchor="middle" dominant-baseline="central">放入收件箱</text>
+<text class="ts" x="340" y="82" text-anchor="middle" dominant-baseline="central">先进 00_收件箱</text>
+<line class="ar" x1="394" y1="74" x2="407" y2="74"/>
+<rect class="b" x="409" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="463" y="64" text-anchor="middle" dominant-baseline="central">归档命名</text>
+<text class="ts" x="463" y="82" text-anchor="middle" dominant-baseline="central">日期_类型_名称</text>
+<line class="ar" x1="517" y1="74" x2="530" y2="74"/>
+<rect class="b" x="532" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="586" y="64" text-anchor="middle" dominant-baseline="central">发给 AI</text>
+<text class="ts" x="586" y="82" text-anchor="middle" dominant-baseline="central">说明日期和科目</text>
+<text class="c" x="40" y="118" dominant-baseline="central">拍照与传输的三个要点</text>
+<rect class="a" x="40" y="130" width="190" height="48" rx="8"/>
+<text class="ah" x="56" y="147" dominant-baseline="central">不要只裁单题</text>
+<text class="al" x="56" y="165" dominant-baseline="central">整页才能判断打叉属于哪道题</text>
+<rect class="a" x="245" y="130" width="190" height="48" rx="8"/>
+<text class="ah" x="261" y="147" dominant-baseline="central">不要发送压缩图</text>
+<text class="al" x="261" y="165" dominant-baseline="central">微信选「原图」或以文件发送</text>
+<rect class="a" x="450" y="130" width="190" height="48" rx="8"/>
+<text class="ah" x="466" y="147" dominant-baseline="central">不要擦掉红笔批改</text>
+<text class="al" x="466" y="165" dominant-baseline="central">批改标记是判定错题的依据</text>
+</svg>

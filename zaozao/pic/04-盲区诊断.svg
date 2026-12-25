@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" width="680" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<style>
+.t{font-size:15px;font-weight:600;fill:#1f2937}
+.th{font-size:14px;font-weight:600;fill:#1f2937}
+.ts{font-size:12px;fill:#4b5563}
+.b{fill:#eff6ff;stroke:#93c5fd;stroke-width:1}
+.g{fill:#f0fdfa;stroke:#5eead4;stroke-width:1}
+.ar{fill:none;stroke:#6b7280;stroke-width:1.5;marker-end:url(#ah)}
+</style>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<text class="t" x="40" y="27">盲区诊断：三个维度，三种结果</text>
+<text class="ts" x="40" y="38" dominant-baseline="central">统计维度</text>
+<text class="ts" x="470" y="38" dominant-baseline="central">判定结果与对策</text>
+<rect class="b" x="40" y="48" width="180" height="56" rx="8"/>
+<text class="th" x="130" y="67" text-anchor="middle" dominant-baseline="central">按知识点统计</text>
+<text class="ts" x="130" y="85" text-anchor="middle" dominant-baseline="central">待重做的题集中在哪里</text>
+<rect class="b" x="40" y="120" width="180" height="56" rx="8"/>
+<text class="th" x="130" y="139" text-anchor="middle" dominant-baseline="central">按错因统计</text>
+<text class="ts" x="130" y="157" text-anchor="middle" dominant-baseline="central">知识、方法、计算、审题</text>
+<rect class="b" x="40" y="192" width="180" height="56" rx="8"/>
+<text class="th" x="130" y="211" text-anchor="middle" dominant-baseline="central">按日期对比</text>
+<text class="ts" x="130" y="229" text-anchor="middle" dominant-baseline="central">同一知识点是否反复出错</text>
+<line class="ar" x1="220" y1="76" x2="272" y2="132"/>
+<line class="ar" x1="220" y1="148" x2="272" y2="148"/>
+<line class="ar" x1="220" y1="220" x2="272" y2="164"/>
+<rect class="g" x="280" y="120" width="140" height="56" rx="8"/>
+<text class="th" x="350" y="139" text-anchor="middle" dominant-baseline="central">综合判定</text>
+<text class="ts" x="350" y="157" text-anchor="middle" dominant-baseline="central">定位到具体知识点</text>
+<line class="ar" x1="420" y1="132" x2="462" y2="76"/>
+<line class="ar" x1="420" y1="148" x2="462" y2="148"/>
+<line class="ar" x1="420" y1="164" x2="462" y2="220"/>
+<rect class="g" x="470" y="48" width="190" height="56" rx="8"/>
+<text class="th" x="565" y="67" text-anchor="middle" dominant-baseline="central">同一知识点多次出错</text>
+<text class="ts" x="565" y="85" text-anchor="middle" dominant-baseline="central">真盲区：补知识，做变式</text>
+<rect class="g" x="470" y="120" width="190" height="56" rx="8"/>
+<text class="th" x="565" y="139" text-anchor="middle" dominant-baseline="central">知识会，方法或计算失分</text>
+<text class="ts" x="565" y="157" text-anchor="middle" dominant-baseline="central">方法或习惯：做专项训练</text>
+<rect class="g" x="470" y="192" width="190" height="56" rx="8"/>
+<text class="th" x="565" y="211" text-anchor="middle" dominant-baseline="central">只错一次，重做即对</text>
+<text class="ts" x="565" y="229" text-anchor="middle" dominant-baseline="central">偶发失误：按周期复习</text>
+</svg>

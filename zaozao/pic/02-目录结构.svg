@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 560" width="680" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<style>
+.t{font-size:15px;font-weight:600;fill:#1f2937}
+.n{font-size:13px;fill:#1f2937}
+.r{font-size:13px;font-weight:600;fill:#1f2937}
+.f{font-size:13px;fill:#1d4ed8}
+.p{font-size:13px;fill:#9ca3af;font-family:Consolas, Courier New, monospace}
+.s{font-size:12px;fill:#4b5563}
+.c{font-size:12px;fill:#6b7280}
+</style>
+<text class="t" x="24" y="27">目录骨架（D:\ai\zaozao）</text>
+<line x1="24" y1="40" x2="656" y2="40" stroke="#e5e7eb" stroke-width="1"/>
+<rect x="24" y="50" width="632" height="489" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text class="c" x="440" y="60" dominant-baseline="central">说明</text>
+<text class="r" x="48" y="83">D:\ai\zaozao\</text>
+<text class="s" x="440" y="83" dominant-baseline="central">工作区根目录</text>
+<text class="p" x="48" y="109">├─ </text><text class="f" x="72" y="109">00_收件箱\</text>
+<text class="s" x="440" y="109" dominant-baseline="central">手机照片临时落地，每周清空</text>
+<text class="p" x="48" y="135">├─ </text><text class="f" x="72" y="135">试卷原图\</text>
+<text class="s" x="440" y="135" dominant-baseline="central">学生维护：只存放，不修改</text>
+<text class="p" x="48" y="161">│  ├─ </text><text class="f" x="100" y="161">〈科目〉\</text>
+<text class="s" x="440" y="161" dominant-baseline="central">每科一个文件夹，共 9 科</text>
+<text class="p" x="48" y="187">│  │  ├─ </text><text class="n" x="129" y="187">语文 · 数学 · 英语 · 物理 · 化学</text>
+<text class="p" x="48" y="213">│  │  ├─ </text><text class="n" x="129" y="213">生物 · 政治 · 历史 · 地理</text>
+<text class="p" x="48" y="239">│  │  └─ </text><text class="f" x="129" y="239">高一上\</text>
+<text class="s" x="440" y="239" dominant-baseline="central">每学期一个，换学期时新建</text>
+<text class="p" x="48" y="265">│  │     └─ </text><text class="f" x="137" y="265">2026-12-15_月考_数学第二次月考\</text>
+<text class="s" x="440" y="265" dominant-baseline="central">日期_类型_名称，取考试或练习日期</text>
+<text class="p" x="48" y="291">│  │        ├─ </text><text class="n" x="158" y="291">p01.jpg</text>
+<text class="s" x="440" y="291" dominant-baseline="central">按页码顺序，一页一张</text>
+<text class="p" x="48" y="317">│  │        └─ </text><text class="n" x="158" y="317">p02.jpg …</text>
+<text class="p" x="48" y="343">├─ </text><text class="f" x="72" y="343">错题本\</text>
+<text class="s" x="440" y="343" dominant-baseline="central">AI 维护，学生不要手动修改</text>
+<text class="p" x="48" y="369">│  ├─ </text><text class="n" x="100" y="369">错题索引.md</text>
+<text class="s" x="440" y="369" dominant-baseline="central">各科统计、薄弱知识点、待重做清单</text>
+<text class="p" x="48" y="395">│  ├─ </text><text class="n" x="100" y="395">数学.md …</text>
+<text class="s" x="440" y="395" dominant-baseline="central">每科一个档案，按知识点分节</text>
+<text class="p" x="48" y="421">│  └─ </text><text class="n" x="100" y="421">img-1.jpg …</text>
+<text class="s" x="440" y="421" dominant-baseline="central">题目图片副本，全局统一编号</text>
+<text class="p" x="48" y="447">├─ </text><text class="f" x="72" y="447">错题考卷\</text>
+<text class="s" x="440" y="447" dominant-baseline="central">生成的重做卷、变式练习卷</text>
+<text class="p" x="48" y="473">├─ </text><text class="f" x="72" y="473">pic\</text>
+<text class="s" x="440" y="473" dominant-baseline="central">规划文档的配图</text>
+<text class="p" x="48" y="499">├─ </text><text class="n" x="72" y="499">AGENTS.md</text>
+<text class="s" x="440" y="499" dominant-baseline="central">给 AI 的工作约定，含教材版本</text>
+<text class="p" x="48" y="525">└─ </text><text class="n" x="72" y="525">错题学习规划.md</text>
+<text class="s" x="440" y="525" dominant-baseline="central">本规划文档</text>
+</svg>

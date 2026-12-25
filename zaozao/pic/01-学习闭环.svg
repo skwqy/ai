@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 196" width="680" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<style>
+.t{font-size:15px;font-weight:600;fill:#1f2937}
+.th{font-size:14px;font-weight:600;fill:#1f2937}
+.ts{font-size:12px;fill:#4b5563}
+.c{font-size:12px;fill:#6b7280}
+.b{fill:#eff6ff;stroke:#93c5fd;stroke-width:1}
+.g{fill:#f0fdfa;stroke:#5eead4;stroke-width:1}
+.ar{fill:none;stroke:#6b7280;stroke-width:1.5;marker-end:url(#ah)}
+.rt{fill:none;stroke:#0d9488;stroke-width:1.5;stroke-dasharray:4 3;marker-end:url(#ah2)}
+</style>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#0d9488" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<text class="t" x="40" y="27">试卷照片到掌握：五步闭环</text>
+<rect class="b" x="40" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="94" y="64" text-anchor="middle" dominant-baseline="central">① 拍照归档</text>
+<text class="ts" x="94" y="82" text-anchor="middle" dominant-baseline="central">原图按日期存档</text>
+<line class="ar" x1="148" y1="74" x2="161" y2="74"/>
+<rect class="b" x="163" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="217" y="64" text-anchor="middle" dominant-baseline="central">② 识别录入</text>
+<text class="ts" x="217" y="82" text-anchor="middle" dominant-baseline="central">打叉题还原入册</text>
+<line class="ar" x1="271" y1="74" x2="284" y2="74"/>
+<rect class="g" x="286" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="340" y="64" text-anchor="middle" dominant-baseline="central">③ 盲区诊断</text>
+<text class="ts" x="340" y="82" text-anchor="middle" dominant-baseline="central">找反复出错的点</text>
+<line class="ar" x1="394" y1="74" x2="407" y2="74"/>
+<rect class="g" x="409" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="463" y="64" text-anchor="middle" dominant-baseline="central">④ 对症攻克</text>
+<text class="ts" x="463" y="82" text-anchor="middle" dominant-baseline="central">补知识、做变式</text>
+<line class="ar" x1="517" y1="74" x2="530" y2="74"/>
+<rect class="b" x="532" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="586" y="64" text-anchor="middle" dominant-baseline="central">⑤ 重做反馈</text>
+<text class="ts" x="586" y="82" text-anchor="middle" dominant-baseline="central">按周期重做</text>
+<path class="rt" d="M586 102 V150 H340 V108"/>
+<text class="c" x="463" y="172" text-anchor="middle" dominant-baseline="central">重做结果写回错题本，掌握状态更新后重新诊断</text>
+</svg>
