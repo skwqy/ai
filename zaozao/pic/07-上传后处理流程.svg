@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 352" width="680" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+<style>
+.t{font-size:15px;font-weight:600;fill:#1f2937}
+.th{font-size:14px;font-weight:600;fill:#1f2937}
+.ts{font-size:12px;fill:#4b5563}
+.n{font-size:12px;fill:#1f2937}
+.c{font-size:12px;fill:#6b7280}
+.b{fill:#eff6ff;stroke:#93c5fd;stroke-width:1}
+.g{fill:#f0fdfa;stroke:#5eead4;stroke-width:1}
+.p{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1}
+.ch{fill:#ffffff;stroke:#93c5fd;stroke-width:1}
+.ar{fill:none;stroke:#6b7280;stroke-width:1.5;marker-end:url(#ah)}
+</style>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<text class="t" x="40" y="27">上传照片后 AI 的处理流程</text>
+<rect class="b" x="40" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="94" y="64" text-anchor="middle" dominant-baseline="central">① 确认信息</text>
+<text class="ts" x="94" y="82" text-anchor="middle" dominant-baseline="central">核对科目和日期</text>
+<line class="ar" x1="148" y1="74" x2="161" y2="74"/>
+<rect class="b" x="163" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="217" y="64" text-anchor="middle" dominant-baseline="central">② 逐页识别</text>
+<text class="ts" x="217" y="82" text-anchor="middle" dominant-baseline="central">还原干净题目</text>
+<line class="ar" x1="271" y1="74" x2="284" y2="74"/>
+<rect class="b" x="286" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="340" y="64" text-anchor="middle" dominant-baseline="central">③ 写入错题本</text>
+<text class="ts" x="340" y="82" text-anchor="middle" dominant-baseline="central">每题一条记录</text>
+<line class="ar" x1="394" y1="74" x2="407" y2="74"/>
+<rect class="b" x="409" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="463" y="64" text-anchor="middle" dominant-baseline="central">④ 向你汇报</text>
+<text class="ts" x="463" y="82" text-anchor="middle" dominant-baseline="central">请补充错因</text>
+<line class="ar" x1="517" y1="74" x2="530" y2="74"/>
+<rect class="b" x="532" y="46" width="108" height="56" rx="8"/>
+<text class="th" x="586" y="64" text-anchor="middle" dominant-baseline="central">⑤ 等待指令</text>
+<text class="ts" x="586" y="82" text-anchor="middle" dominant-baseline="central">此时不出卷</text>
+<rect class="g" x="40" y="118" width="600" height="28" rx="8"/>
+<text class="th" x="340" y="132" text-anchor="middle" dominant-baseline="central">照片只在收录时解析一次；之后的统计、诊断、出卷都只读文字记录</text>
+<rect class="p" x="40" y="162" width="300" height="170" rx="12"/>
+<text class="th" x="56" y="182" dominant-baseline="central">错题本里每道错题存了什么</text>
+<rect class="ch" x="56" y="198" width="84" height="30" rx="6"/>
+<text class="n" x="98" y="213" text-anchor="middle" dominant-baseline="central">题目原文</text>
+<rect class="ch" x="148" y="198" width="84" height="30" rx="6"/>
+<text class="n" x="190" y="213" text-anchor="middle" dominant-baseline="central">知识点</text>
+<rect class="ch" x="240" y="198" width="84" height="30" rx="6"/>
+<text class="n" x="282" y="213" text-anchor="middle" dominant-baseline="central">题型、难度</text>
+<rect class="ch" x="56" y="238" width="84" height="30" rx="6"/>
+<text class="n" x="98" y="253" text-anchor="middle" dominant-baseline="central">错因与错答</text>
+<rect class="ch" x="148" y="238" width="84" height="30" rx="6"/>
+<text class="n" x="190" y="253" text-anchor="middle" dominant-baseline="central">批改痕迹</text>
+<rect class="ch" x="240" y="238" width="84" height="30" rx="6"/>
+<text class="n" x="282" y="253" text-anchor="middle" dominant-baseline="central">来自哪份试卷</text>
+<rect class="ch" x="56" y="278" width="84" height="30" rx="6"/>
+<text class="n" x="98" y="293" text-anchor="middle" dominant-baseline="central">掌握状态</text>
+<rect class="ch" x="148" y="278" width="84" height="30" rx="6"/>
+<text class="n" x="190" y="293" text-anchor="middle" dominant-baseline="central">复习记录</text>
+<rect class="ch" x="240" y="278" width="84" height="30" rx="6"/>
+<text class="n" x="282" y="293" text-anchor="middle" dominant-baseline="central">题目图片副本</text>
+<rect class="p" x="360" y="162" width="280" height="170" rx="12"/>
+<text class="th" x="376" y="182" dominant-baseline="central">只有三类情况会再看图片</text>
+<circle cx="384" cy="204" r="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+<text class="c" x="384" y="204" text-anchor="middle" dominant-baseline="central">1</text>
+<text class="n" x="400" y="204" dominant-baseline="central">出卷时插入图形题的图片副本</text>
+<circle cx="384" cy="232" r="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+<text class="c" x="384" y="232" text-anchor="middle" dominant-baseline="central">2</text>
+<text class="n" x="400" y="232" dominant-baseline="central">你指出某条记录有误时</text>
+<circle cx="384" cy="260" r="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+<text class="c" x="384" y="260" text-anchor="middle" dominant-baseline="central">3</text>
+<text class="n" x="400" y="260" dominant-baseline="central">存疑项需要核对时</text>
+<line x1="376" y1="278" x2="624" y2="278" stroke="#e5e7eb" stroke-width="1"/>
+<text class="c" x="376" y="298" dominant-baseline="central">新开对话也能直接提问，记录都保存在错题本里</text>
+<text class="c" x="376" y="316" dominant-baseline="central">整页原图仍需归档到“试卷原图”文件夹</text>
+</svg>
