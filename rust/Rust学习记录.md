@@ -2,7 +2,7 @@
 
 > **文档形式**：Markdown 主文档 + `pic/` 子目录存 SVG 图片。SVG 是矢量文本，放大不失真、可直接编辑，GitHub / RustRover / 常见 Markdown 预览器都能显示；后续问题继续往下追加即可。若是标准流程图，也可以改用 Mermaid 代码块，这里保留 SVG 是为了还原原图的样式。
 >
-> 图片路径：`pic/borrow-write-lock.svg`（问题 1）、`pic/area-borrow-vs-move.svg`（问题 2）、`pic/ownership-checklist.svg`（问题 2 补充）、`pic/big-array-value-vs-ref.svg`（问题 2 补充 2）、`pic/char-utf8-compare.svg`（问题 3）、`pic/closure-param-vs-capture.svg`（问题 4）、`pic/enum-message-size.svg`（问题 5）
+> 图片路径：`pic/borrow-write-lock.svg`（问题 1）、`pic/area-borrow-vs-move.svg`（问题 2）、`pic/ownership-checklist.svg`（问题 2 补充）、`pic/big-array-value-vs-ref.svg`（问题 2 补充 2）、`pic/char-utf8-compare.svg`（问题 3）、`pic/closure-param-vs-capture.svg`（问题 4）、`pic/enum-message-size.svg`（问题 5）、`pic/async-tx-drop-none.svg`（问题 6）
 
 ## 问题 1：`change(&mut s)` 时，`s` 和 `&mut s` 是不是两个变量都能修改 `s`？
 
@@ -687,6 +687,148 @@ TRPL 没有说的是：`enum` 还需要标签和满足对齐；编译器可以�
 ### 类比
 
 把 `String` 想成一张 **24 字节的借书证**：上面只写书名在书架上的位置、已借页数和可借总页数，书本身在堆上书架上，厚度随意。`Message` 则是一本统一厚度的活页夹——24 字节刚好够夹下最大的那张借书证；而“当前夹的是哪一页”这个标签，被巧妙地印在借书证上永远不会用到的那个角（niche）上，所以活页夹不用变厚。换成一张每个角落都可能写字的纸（`[u8; 24]`），就没地方印标签，只能额外加一页——于是变成 28 字节。
+
+---
+
+## 问题 6：每个 `tx` 在代码块结束时都 drop，会不会各自「发送一个 None」让 `rx_fut` 提前退出？
+
+- 记录日期：2026-12-26
+- 参考文档：<https://kaisery.github.io/trpl-zh-cn/ch17-02-concurrency-with-async.html>（示例 17-11 / 17-12 / 17-13，"将所有权移入 async 代码块"与"使用 `join!` 宏合并多个 future"）
+- 复现环境：`rustc 1.98.1 (48a229cea 2026-09-01)`，edition 2024，tokio 1.50.0 `mpsc::unbounded_channel`
+
+### 问题代码
+
+TRPL 示例 17-13（两个发送 future + 一个接收 future）：
+
+```rust
+let (tx, mut rx) = trpl::channel();
+
+let tx1 = tx.clone();
+let tx1_fut = async move {
+    let vals = vec![
+        String::from("hi"), String::from("from"),
+        String::from("the"), String::from("future"),
+    ];
+    for val in vals {
+        tx1.send(val).unwrap();
+        trpl::sleep(Duration::from_millis(500)).await;
+    }
+};
+
+let rx_fut = async {
+    while let Some(value) = rx.recv().await {
+        println!("received '{value}'");
+    }
+};
+
+let tx_fut = async move {
+    let vals = vec![
+        String::from("more"), String::from("messages"),
+        String::from("for"), String::from("you"),
+    ];
+    for val in vals {
+        tx.send(val).unwrap();
+        trpl::sleep(Duration::from_millis(1500)).await;
+    }
+};
+
+trpl::join!(tx1_fut, tx_fut, rx_fut);
+```
+
+原文说："两个负责发送消息的 async 代码块都必须写成 `async move`，这样当代码块结束时，`tx` 和 `tx1` 都会被 drop。否则，我们又会回到一开始那个无限循环的问题。"
+
+由此产生的疑问：如果每个 `tx` 结束时 drop 就"发送 `None`"，那么 `rx_fut` 在收到第一个 `tx` 结束发出的 `None` 时，不就退出循环、不再处理另一个 `tx` 发来的消息了吗？
+
+### 结论
+
+**不会。前提本身不成立：`drop` 一个 `tx` 并不会"发送 `None`"。**
+
+1. **`None` 不是一种可以被发送的消息。** `tx.send(value)` 只能发送 `T`，接收端把它包装成 `Some(value)`；通道里从不流动 `None`。`None` 是 `rx.recv().await` 在**通道已关闭且缓冲区已排空**时的返回值，是一个"结束标志"，不是一条消息。
+2. **通道关闭的条件是"所有发送端都被 drop"**（或接收端调用 `rx.close()`），不是"任意一个发送端被 drop"。多生产者 mpsc 内部维护一个发送端计数：`tx.clone()` 使计数 +1，每个 `Sender` 被 drop 使计数 −1；**只有计数从 1 归 0 时通道才关闭**。
+3. 所以在示例 17-13 里，`tx1_fut` 先结束、`drop(tx1)` 只把计数从 2 降到 1，`tx` 还活着，通道仍然打开。`rx.recv().await` 不会返回 `None`，会继续接收 `tx` 后续发来的 `"more" / "messages" / "for" / "you"`。直到 `tx_fut` 也结束、`drop(tx)` 让计数归零，缓冲消息收完后 `recv()` 才返回 `None`，`while let` 退出，`join!` 完成，程序正常结束。
+4. **这恰好解释了为什么两个块都必须 `async move`**：若有任何一个块用普通 `async`（只借用 `tx` / `tx1`），那个 `Sender` 就不会随块结束而 drop，而是活到外层 `block_on` 块结束；计数永远归不了零，`rx_fut` 永远等不到 `None`，`join!` 永远不完成——又回到示例 17-11 的死锁（TRPL 称"无限循环"）。
+
+### 图：发送端计数与 `None` 的出现时机
+
+![多生产者 channel 的发送端计数时间线](pic/async-tx-drop-none.svg)
+
+### 分阶段理解
+
+1. **创建与克隆**：`let (tx, mut rx) = trpl::channel();` 时发送端计数 = 1；`let tx1 = tx.clone();` 后计数 = 2。`tx` 和 `tx1` 是**同一个通道**的两个句柄，往里发的消息都进同一个队列。
+2. **两个 `async move` 转移所有权**：`tx1` 被 move 进 `tx1_fut`，`tx` 被 move 进 `tx_fut`。这意味着两个 `Sender` 的生命周期分别绑定在两个 future 上，future 一结束，其捕获的 `Sender` 立即被 drop。
+3. **第一个发送块结束**：`tx1_fut` 跑完循环，`tx1` drop → 计数 2 → 1。此时 channel 未关闭，正在等待的 `rx.recv().await` 不会被唤醒为 `None`，而是继续等 `tx` 的消息。所以**不会提前退出**。
+4. **第二个发送块结束**：`tx_fut` 跑完循环，`tx` drop → 计数 1 → 0。通道关闭；接收端先把队列里剩余消息逐个以 `Some(value)` 交付完，下一次 `recv()` 才返回 `None`。
+5. **`while let` 退出 → 链式解锁**：`rx_fut` 完成 → `join!` 的三个 future 全部完成 → 外层 `block_on` 结束 → 程序退出。整个链条的"起点开关"就是"所有发送端 drop"。
+6. **反观示例 17-11 的死锁**：`tx_fut = async { ... tx.send(...) ... }` 只借用 `tx`，`tx` 的所有者仍是外层 `block_on` 块。于是：`tx` drop 需要外层块结束 → 外层块结束需要 `join` 完成 → `join` 完成需要 `rx_fut` 结束 → `rx_fut` 结束需要 `recv()` 返回 `None` → `None` 需要 `tx` drop……闭环，永远卡住。改成 `async move` 就是把 `tx` 的所有权提前交给 `tx_fut`，让它在 `join` 尚未结束时就能 drop，从而打破闭环。
+
+### 实测
+
+用 tokio 的 `mpsc::unbounded_channel`（与 `trpl::channel` 底层的 `futures::channel::mpsc::unbounded` 同为多生产者、无界、靠 drop 关闭，语义一致）复现，完整代码在 `D:/tmp/rust_probe/async_tx_drop/`。
+
+**场景 A**：两个 `async move` 发送块，延迟不同，`tx1_fut` 先结束：
+
+```text
+received 'hi'
+received 'more'
+received 'from'
+received 'the'
+received 'future'
+received 'messages'
+tx1_fut 结束，tx1 被 drop（此时 tx 仍存活）
+received 'for'
+received 'you'
+tx_fut 结束，tx 被 drop（此时所有发送端都归零）
+rx_fut 收到 None，循环退出
+```
+
+关键证据：`tx1_fut 结束，tx1 被 drop` **之后**，`rx_fut` 又收到了 `'for'` 和 `'you'`（来自仍存活的 `tx`），并没有因为 `tx1` 的 drop 而提前退出；`None` 直到两个发送端都 drop 才出现。
+
+**场景 B**：逐个 drop 直接观察 `recv()` 的返回：
+
+```text
+drop(tx1) 后立刻 recv = Some("tx1-msg")
+try_recv = Err(Empty) (Err(Empty) 表示通道仍开，不是 Closed)
+tx 仍可发送，recv = Some("tx-msg")
+drop(tx) 后 recv = None
+```
+
+`Err(Empty)` 与 `Err(Disconnected)` 的区分直接证明：`drop(tx1)` 后通道仍是 **Empty（开着但暂无消息）**，而不是 **Closed（已断开）**。
+
+**场景 C（对照）**：只把 `tx1` 写成 `async move`，`tx` 块用普通 `async`（借用），用 300ms `timeout` 避免真死等：
+
+```text
+tx1_fut 结束，tx1 已 drop
+received 'from tx1'
+received 'from tx'
+超时：rx_fut 仍卡在 recv().await，因为 tx 被借用、未 drop，通道不关闭
+```
+
+证明只要漏掉一个 `async move`，通道就不关闭，正是原文警告的"无限循环"。
+
+### 对应文档规则
+
+TRPL 第 17.2 节原文：
+
+> `rx.recv` 调用产生一个 `Future`，我们会 await 它。运行时会暂停 `Future` 直到它就绪。一旦消息到达，future 会解析为 `Some(message)`，每次消息到达时都会如此。**当信道关闭时，不管是否有 *任何* 消息到达，future 都会解析为 `None` 来表明没有更多的值了**，我们也就应该停止轮询，也就是停止等待。
+>
+> 只有当等待 `rx.recv` 的结果变成 `None` 时，`while let` 循环才会结束。只有在信道另一端关闭后，等待 `rx.recv` 才会返回 `None`。只有在我们调用 `rx.close`，或者发送端 `tx` 被 drop 时，信道才会关闭。
+>
+> 两个负责发送消息的 async 代码块都必须写成 `async move`，这样当代码块结束时，`tx` 和 `tx1` 都会被 drop。否则，我们又会回到一开始那个无限循环的问题。
+
+注意 TRPL 为简洁起见，把"关闭"与"某一端 drop"说得比较简略；准确语义是**全部发送端句柄都被 drop（或 `rx.close()`）**才算通道关闭。原文那句"当信道关闭时，不管是否有任何消息到达……解析为 `None`"也要结合"缓冲区已排空"来理解：已入队的消息会先以 `Some` 全部交付，`None` 出现在最后，因此不会截断其它 `tx` 的消息。
+
+### 易混点
+
+1. **"drop 发送端"≠"发送一条 None 消息"**：前者是减少发送端计数、可能在归零时关闭通道；后者是往队列里塞数据。多生产者 channel 里，`None` 由接收端在关闭后自行产生，与某一个具体 `tx` 无关。
+2. **关闭是"全员到齐"而非"先到先关"**：`tx.clone()` 出来的每个句柄都是通道存活的凭证。实测场景 B 的 `Err(Empty)` vs `Err(Disconnected)` 就是这条规则的分界。
+3. **`None` 不会抢在缓冲消息前面**：通道关闭后，队列里已发送的消息仍会被 `Some` 依次取出；`None` 只在队列空了之后出现。所以即便两个发送块结束时间交错，所有消息都会被收到（示例 17-13 的输出正是 8 条全收）。
+4. **`async` 与 `async move` 的差别在所有权，不在执行顺序**：`async` 借用外部 `tx`，`tx` 活到外层作用域结束；`async move` 把 `tx` 挪进 future，future 结束即 drop。这不是"提前发信号"，而是"提前释放句柄"。
+5. **`rx.close()` 是另一条关闭路径**：接收端主动调用 `close()` 后，即便还有 `tx` 存活，`recv()` 也会在排空缓冲后返回 `None`；示例 17-13 没有调用它，完全靠 drop 触发关闭。
+6. **`trpl::channel` 与 `std::sync::mpsc` 通则相同**：同步版 `Receiver::recv()` 返回 `Err(RecvError)`（通道断开）的条件同样是所有 `Sender` 被 drop；异步版只是把"阻塞等待"换成"返回 `Option<T>` 的 future"。
+
+### 类比
+
+把 channel 想成一条**有多把投递钥匙的收件箱**：`tx.clone()` 是多配了一把钥匙，`rx` 是守在箱边的收件人。某把钥匙被销毁（`drop(tx1)`），只是少了一个能投信的人，箱子照常可用，收件人继续等后面的信——**销毁钥匙不会往箱子里投一张"停收通知"**。只有当**所有钥匙都销毁**、再也没人能投信时，收件人才在把箱里剩余的信全部取完后宣布"没有更多了"（`None`）。`async move` 的作用，就是让每个发送任务干完活时顺手把自己那把钥匙交回销毁；如果哪个任务只借用钥匙不交回（`async`），钥匙就一直挂在外层手里，收件人便会永远等下去。
 
 ---
 

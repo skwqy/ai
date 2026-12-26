@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="520" viewBox="0 0 680 520" role="img" style="max-width:100%;height:auto">
+  <title>多生产者 channel：None 不是某个 tx 发出的信号，而是所有发送端 drop 后通道关闭的返回值</title>
+  <desc>上半部分对比误解与事实：drop 单个 tx 不会发送 None。下半部分是发送端计数从 2 到 1 再到 0 的时间线，说明 rx_fut 何时继续接收、何时退出。</desc>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="679" height="519" fill="#ffffff" stroke="#d0d7de"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+    <text x="340" y="30" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">drop 一个 tx 会发送 None 吗？不会</text>
+    <text x="340" y="51" text-anchor="middle" font-size="11" fill="#59636e">None 不是消息，而是「所有发送端都 drop、通道关闭」后 recv() 的返回值</text>
+
+    <rect x="20" y="72" width="310" height="96" rx="10" fill="#ffebe9" stroke="#ff8182"/>
+    <text x="175" y="95" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">误解</text>
+    <text x="35" y="119" font-size="11" fill="#1f2328">每个 tx 结束时「发一个 None」</text>
+    <text x="35" y="140" font-size="11" fill="#1f2328">→ 第一个 tx drop 就通知 rx 退出</text>
+    <text x="35" y="158" font-size="11" fill="#59636e">但 tx.send() 只能发 T，发不出 None</text>
+
+    <rect x="350" y="72" width="310" height="96" rx="10" fill="#dafbe1" stroke="#4ac26b"/>
+    <text x="505" y="95" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">事实</text>
+    <text x="365" y="119" font-size="11" fill="#1f2328">Sender 有引用计数：clone +1，drop −1</text>
+    <text x="365" y="140" font-size="11" fill="#1f2328">计数归零 → 通道关闭 → recv() 才返回 None</text>
+    <text x="365" y="158" font-size="11" fill="#59636e">先 drop 的 tx 只是把计数 2 → 1</text>
+
+    <text x="340" y="205" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">示例 17-13 的发送端计数时间线</text>
+
+    <line x1="40" y1="235" x2="640" y2="235" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    <text x="648" y="239" font-size="10" fill="#59636e">时间</text>
+
+    <circle cx="90" cy="235" r="6" fill="#54aeff"/>
+    <text x="90" y="220" text-anchor="middle" font-size="11" font-weight="500" fill="#1f2328">计数 = 2</text>
+    <text x="90" y="260" text-anchor="middle" font-size="11" fill="#59636e">tx1 = tx.clone()</text>
+    <text x="90" y="276" text-anchor="middle" font-size="11" fill="#59636e">两个 async move 各持一个</text>
+
+    <circle cx="295" cy="235" r="6" fill="#d4a72c"/>
+    <text x="295" y="220" text-anchor="middle" font-size="11" font-weight="500" fill="#1f2328">计数 2 → 1</text>
+    <text x="295" y="260" text-anchor="middle" font-size="11" fill="#1f2328">tx1_fut 结束，drop(tx1)</text>
+    <text x="295" y="276" text-anchor="middle" font-size="11" fill="#59636e">通道仍开，不发 None</text>
+
+    <circle cx="545" cy="235" r="6" fill="#4ac26b"/>
+    <text x="545" y="220" text-anchor="middle" font-size="11" font-weight="500" fill="#1f2328">计数 1 → 0</text>
+    <text x="545" y="260" text-anchor="middle" font-size="11" fill="#1f2328">tx_fut 结束，drop(tx)</text>
+    <text x="545" y="276" text-anchor="middle" font-size="11" fill="#59636e">通道关闭</text>
+
+    <rect x="40" y="300" width="255" height="72" rx="8" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="55" y="322" font-size="11" font-weight="500" fill="#1f2328">计数 &gt; 0 期间</text>
+    <text x="55" y="342" font-size="11" fill="#1f2328">rx.recv().await 拿到 Some(value)</text>
+    <text x="55" y="360" font-size="11" fill="#59636e">包括 tx1 drop 后 tx 继续发的消息</text>
+
+    <line x1="295" y1="300" x2="295" y2="290" fill="none" stroke="#57606a"/>
+    <rect x="370" y="300" width="270" height="72" rx="8" fill="#dafbe1" stroke="#4ac26b"/>
+    <text x="385" y="322" font-size="11" font-weight="500" fill="#1f2328">计数归零、缓冲排空后</text>
+    <text x="385" y="342" font-size="11" fill="#1f2328">rx.recv().await 才返回 None</text>
+    <text x="385" y="360" font-size="11" fill="#59636e">while let 退出 → join! 完成 → 程序结束</text>
+
+    <rect x="20" y="396" width="640" height="104" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="35" y="418" font-size="12" font-weight="500" fill="#1f2328">这也解释了为什么两个发送块都必须写 async move</text>
+    <text x="35" y="440" font-size="11" fill="#1f2328">只要有一个块用普通 async（只借用 tx），那个 Sender 就活到外层 block_on 块结束；</text>
+    <text x="35" y="460" font-size="11" fill="#1f2328">而外层块要等 join! 完成、join! 要等 rx_fut 退出、rx_fut 要等 None、None 要等 tx drop……</text>
+    <text x="35" y="482" font-size="11" fill="#59636e">形成闭环死锁（TRPL 所说的「无限循环」）。move 进去，才能让块一结束就 drop。</text>
+  </g>
+</svg>
