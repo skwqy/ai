@@ -2,7 +2,7 @@
 
 > **文档形式**：Markdown 主文档 + `pic/` 子目录存 SVG 图片。SVG 是矢量文本，放大不失真、可直接编辑，GitHub / RustRover / 常见 Markdown 预览器都能显示；后续问题继续往下追加即可。若是标准流程图，也可以改用 Mermaid 代码块，这里保留 SVG 是为了还原原图的样式。
 >
-> 图片路径：`pic/borrow-write-lock.svg`（问题 1）、`pic/area-borrow-vs-move.svg`（问题 2）、`pic/ownership-checklist.svg`（问题 2 补充）、`pic/big-array-value-vs-ref.svg`（问题 2 补充 2）、`pic/char-utf8-compare.svg`（问题 3）、`pic/closure-param-vs-capture.svg`（问题 4）、`pic/enum-message-size.svg`（问题 5）、`pic/async-tx-drop-none.svg`（问题 6）、`pic/java-virtual-thread-vs-rust-async.svg`（问题 7）
+> 图片路径：`pic/borrow-write-lock.svg`（问题 1）、`pic/area-borrow-vs-move.svg`（问题 2）、`pic/ownership-checklist.svg`（问题 2 补充）、`pic/big-array-value-vs-ref.svg`（问题 2 补充 2）、`pic/char-utf8-compare.svg`（问题 3）、`pic/closure-param-vs-capture.svg`（问题 4）、`pic/enum-message-size.svg`（问题 5）、`pic/async-tx-drop-none.svg`（问题 6）、`pic/java-virtual-thread-vs-rust-async.svg`（问题 7）、`pic/rust-async-vs-java-callback.svg`（问题 8）
 
 ## 问题 1：`change(&mut s)` 时，`s` 和 `&mut s` 是不是两个变量都能修改 `s`？
 
@@ -922,6 +922,78 @@ TRPL 第 17.2 节对 `trpl::channel` 的说明可作旁证：
 - Rust 的 Future 像**被切成若干"做到这里交给下一道工序"的流水线卡片**：哪一步会停下来等待，是**写卡片时就标好的 `.await`**；调度员（executor）只在这些标记点把卡片收走、等 `Waker` 通知再发回。若某张卡片偷偷做了一件阻塞的笨活（同步 I/O），就会把一个厨师占死，所以得把这种活单独丢给 `spawn_blocking` 的后厨。
 
 一句话记忆：**「虚拟线程 ≈ Task」，「Runnable ≈ Future/async 块」；但 Java 挂有栈且自动，Rust 挂状态机且显式。**
+
+---
+
+## 问题 8：Rust 的 async 实现了异步又没有回调扰乱代码逻辑，相比 Java 优点不言而喻，对吗？
+
+- 记录日期：2026-12-26
+- 参考文档：<https://kaisery.github.io/trpl-zh-cn/ch17-02-concurrency-with-async.html>、[JEP 444: Virtual Threads](https://openjdk.org/jeps/444)、[Rust 标准库 `std::future::Future`](https://doc.rust-lang.org/std/future/trait.Future.html)、[`Waker`](https://doc.rust-lang.org/std/task/struct.Waker.html)
+- 说明：概念辨析题，紧接问题 7，不涉及 rustc 实测
+
+### 提问
+
+顺着问题 7：Rust 用 `async/await` 实现了异步，却没有回调来扰乱代码书写逻辑，相比 Java 优点不言而喻，这个理解对吗？
+
+### 结论
+
+**大方向对，但有两处需要把话说准，否则容易把"优点"归因错地方。**
+
+1. **对的部分**：`async/await` 让异步代码**顺序书写**，没有 `CompletableFuture.thenApply(...).thenCompose(...)` 那种层层嵌套的回调链，错误还能用 `?` 一路传播，可读性优势明显。
+2. **校正一："没有回调" ≠ 底层没有回调，而是"不用你手写回调"。** 回调被下沉到了编译器和运行时：编译器把 `async` 编译成状态机，`.await` 返回 `Pending` 时把 `Waker` 注册给 reactor，I/O 就绪后 `Waker.wake()` 回调 executor 重新 `poll`。准确说法是**消灭了回调地狱，不是消灭了回调**——`async/await` 本质是把回调式代码自动翻译成状态机的语法机制。
+3. **校正二："相比 Java"要看跟哪种写法比。** Java 有两条异步路线：跟 `CompletableFuture` / NIO 回调式比，Rust 优势确实明显；但跟 JDK 21+ **虚拟线程**比，Java 写的是纯同步阻塞代码，连 `.await` 都不用写、连 async 函数颜色传染都没有，在"不扰乱代码逻辑"这一点上反而**更彻底**。所以"无回调"不是 Rust 相对 Java 的独有优势。
+
+### 图：回调下沉与三种写法的对比
+
+![Rust async 的无回调含义与 Java 对比](pic/rust-async-vs-java-callback.svg)
+
+### 分阶段理解
+
+1. **你写的那一层**：`let x = foo().await;` 看起来是直线、顺序的代码，看不到任何回调函数，这是 `async/await` 语法带来的可读性。
+2. **编译器做的那一层**：`async` 被编译成一个实现 `Future` 的无栈状态机；每处 `.await` 是一个挂起点，跨 `.await` 的局部变量被打包进状态机。
+3. **运行时做的那一层**：`poll` 返回 `Pending` 时把 `Waker` 交给 reactor（如 epoll / io_uring）；事件就绪后调用 `Waker.wake()`，executor 把 task 重新入队并再次 `poll`。这就是那个"被藏起来的回调"。
+4. **与 Java 两条路线的位置**：`CompletableFuture` 把回调显式留给程序员；虚拟线程把挂起/恢复下沉到 JVM（有栈 continuation）；Rust 把回调下沉到 `Waker` + 编译期状态机。三者都在"减少手写回调"，只是下沉的层次不同。
+
+### Rust async 真正的独门优势
+
+| 优势 | 说明 |
+|------|------|
+| **零成本状态机** | future 编译成无栈状态机，大小编译期可知，无额外线程栈、无 GC、无堆分配（除非 `Box::pin`） |
+| **编译期安全** | `Send` / `'static` 把"能否跨线程"前移到编译期，配合所有权消除数据竞争 |
+| **运行时可换 / 可嵌入** | `Future` 是语言级统一 trait，tokio / async-std / embassy 都能实现，甚至 `no_std` 嵌入式 |
+| **确定的资源开销** | 没有 JVM、没有虚拟线程挂载/卸载开销，适合高性能网络服务与资源受限场景 |
+
+### 代价（不是白拿的）
+
+- **函数颜色传染**：async 函数只能在 async 上下文调用，一路传染到 `main`；同步代码要调异步得 `block_on` 或 `spawn_blocking` 桥接。
+- **显式 `.await` + 异步库生态**：每个异步点都要写 `.await`，且整条 I/O 链都得换成异步版（`tokio::fs` 而非 `std::fs`）；漏写 `.await` 不报错但会改变行为，误用阻塞 API 会卡死 worker 线程（呼应问题 7）。
+- **调试与心智成本**：状态机、`Pin`、生命周期、异步栈追踪，比同步代码复杂。
+
+### 对应文档规则
+
+TRPL 第 17.2 节对 `trpl::block_on` 的说明可作旁证：
+
+> 因为这些 async 代码都运行在传给 `trpl::block_on` 的 async 代码块里，所以块中的所有内容都可以避免阻塞。不过，块*外部*的代码则会阻塞，直到 `block_on` 返回为止。这正是 `trpl::block_on` 的意义所在：它让你可以*选择*在哪一处对一组 async 代码进行阻塞，从而也就决定了在什么地方切换同步和异步代码。
+
+这正体现了 Rust 的立场：**同步与异步的边界是显式、由程序员掌控的**；`async` 与 `await` 把挂起点写进类型与代码，而不是像 Java 虚拟线程那样由 JVM 在阻塞点自动切换。
+
+### 易混点
+
+1. **"无回调"是开发体验，不是实现机制**：底层靠 `Waker` 回调驱动，只是不用手写；把 `async/await` 理解成"彻底没有回调"会看不懂 executor 和 `Waker` 的作用。
+2. **"无回调"不是 Rust 相对 Java 的独有卖点**：虚拟线程在"不写回调、连 `.await` 都不写"上更彻底；Rust 的独有卖点是零成本、编译期安全、无 GC 可嵌入。
+3. **`.await` 是挂起点，不是"切换到另一个线程"**：可能仍在同一 worker 上继续，也可能被调度到别的 worker；它只表示"此处可让出控制权"。
+4. **顺序书写 ≠ 自动并发**：单个 async 块内 `.await` 线性执行（呼应问题 6 前的示例 17-10），要并发需 `join` / `spawn`。
+5. **优点与代价同源**：正因为 Rust 把挂起点显式化、编译期确定，才有零成本与编译期安全；代价就是颜色传染和必须显式 `.await`。不能只要优点不要代价。
+
+### 类比
+
+把异步想成**等快递**：
+
+- `CompletableFuture` 像**留一串"到了之后依次打电话通知我"的口头委托**，每步都要交代下一步怎么做，步骤多了就成了绕人的回调链。
+- Java 虚拟线程像**干脆雇一个专人从头到尾守着**，他等的时候你把整件事暂存在他手里，他可以转去干别的，回来接着做——你全程写的是一份 uninterrupted 的清单。
+- Rust `async/await` 像**把任务写成一张标好"此处等签收"的工序卡**：卡片本身按顺序写、没有委托语句；但"等签收"的标记是**你亲手标上去的 `.await`**，到了这一步就把卡片连同进度交给调度台，等 `Waker`（签收通知）来了再发回来。回调没消失，只是从"你写一堆电话"变成了"调度台按卡片上的标记自动回叫"。
+
+一句话记忆：**Rust 把回调下沉到 `Waker`，用「显式 `.await` + 零成本状态机 + 编译期安全」换来无回调地狱的高性能异步；Java 虚拟线程走的是"连异步都藏起来"的另一条路线——两者是取舍，不是单向碾压。**
 
 ---
 

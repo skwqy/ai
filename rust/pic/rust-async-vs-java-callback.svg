@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="450" viewBox="0 0 680 450" role="img" style="max-width:100%;height:auto">
+  <title>Rust async 的「无回调」到底指什么，以及和 Java 的对比</title>
+  <desc>上半部分说明回调没有消失而是下沉到 Waker 与运行时；下半部分对比 Java CompletableFuture、Java 虚拟线程、Rust async/await 三种写法的回调负担与代价。</desc>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="679" height="449" fill="#ffffff" stroke="#d0d7de"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+    <text x="340" y="30" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">Rust async 的「无回调」到底指什么</text>
+    <text x="340" y="51" text-anchor="middle" font-size="11" fill="#59636e">回调没消失，只是从你手里下沉到编译器与运行时</text>
+
+    <rect x="20" y="72" width="275" height="96" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+    <text x="157" y="96" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">你写的代码（看起来无回调）</text>
+    <text x="157" y="124" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">let x = foo().await;</text>
+    <text x="157" y="148" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">顺序、直线、像同步代码</text>
+
+    <line x1="298" y1="120" x2="378" y2="120" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="338" y="109" text-anchor="middle" font-size="11" fill="#59636e">编译</text>
+
+    <rect x="385" y="72" width="275" height="96" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="522" y="96" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">编译器生成的状态机</text>
+    <text x="522" y="124" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">poll() → Pending / Ready</text>
+    <text x="522" y="148" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">Waker::wake() 就是隐藏回调</text>
+
+    <text x="340" y="212" text-anchor="middle" font-size="12" font-weight="500" fill="#1f2328">跟 Java 比，要看跟哪种写法比</text>
+
+    <rect x="20" y="232" width="200" height="118" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="120" y="256" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">CompletableFuture</text>
+    <text x="120" y="286" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">手写回调链</text>
+    <text x="120" y="308" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">thenApply / thenCompose</text>
+    <text x="120" y="330" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">易回调地狱</text>
+
+    <rect x="240" y="232" width="200" height="118" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="340" y="256" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">虚拟线程</text>
+    <text x="340" y="286" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">纯同步阻塞代码</text>
+    <text x="340" y="308" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">无回调、无 .await</text>
+    <text x="340" y="330" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">JVM 自动卸载</text>
+
+    <rect x="460" y="232" width="200" height="118" rx="10" fill="#fff8c5" stroke="#d4a72c"/>
+    <text x="560" y="256" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">Rust async/await</text>
+    <text x="560" y="286" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1f2328">顺序代码 + 显式 .await</text>
+    <text x="560" y="308" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">底层 Waker 回调</text>
+    <text x="560" y="330" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">零成本 / 编译期安全</text>
+
+    <rect x="20" y="370" width="640" height="60" rx="10" fill="#ffebe9" stroke="#ff8182"/>
+    <text x="35" y="392" font-size="12" font-weight="500" fill="#1f2328">结论：两种路线是取舍，不是单向碾压</text>
+    <text x="35" y="414" font-size="11" fill="#1f2328">虚拟线程在「不写回调」上更彻底；Rust 独门优势是零成本状态机、编译期安全、无 GC 可嵌入，代价是显式 .await 与颜色传染</text>
+  </g>
+</svg>
