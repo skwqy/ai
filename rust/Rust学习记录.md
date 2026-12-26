@@ -2,7 +2,7 @@
 
 > **文档形式**：Markdown 主文档 + `pic/` 子目录存 SVG 图片。SVG 是矢量文本，放大不失真、可直接编辑，GitHub / RustRover / 常见 Markdown 预览器都能显示；后续问题继续往下追加即可。若是标准流程图，也可以改用 Mermaid 代码块，这里保留 SVG 是为了还原原图的样式。
 >
-> 图片路径：`pic/borrow-write-lock.svg`（问题 1）、`pic/area-borrow-vs-move.svg`（问题 2）、`pic/ownership-checklist.svg`（问题 2 补充）、`pic/big-array-value-vs-ref.svg`（问题 2 补充 2）、`pic/char-utf8-compare.svg`（问题 3）、`pic/closure-param-vs-capture.svg`（问题 4）、`pic/enum-message-size.svg`（问题 5）、`pic/async-tx-drop-none.svg`（问题 6）
+> 图片路径：`pic/borrow-write-lock.svg`（问题 1）、`pic/area-borrow-vs-move.svg`（问题 2）、`pic/ownership-checklist.svg`（问题 2 补充）、`pic/big-array-value-vs-ref.svg`（问题 2 补充 2）、`pic/char-utf8-compare.svg`（问题 3）、`pic/closure-param-vs-capture.svg`（问题 4）、`pic/enum-message-size.svg`（问题 5）、`pic/async-tx-drop-none.svg`（问题 6）、`pic/java-virtual-thread-vs-rust-async.svg`（问题 7）
 
 ## 问题 1：`change(&mut s)` 时，`s` 和 `&mut s` 是不是两个变量都能修改 `s`？
 
@@ -829,6 +829,99 @@ TRPL 第 17.2 节原文：
 ### 类比
 
 把 channel 想成一条**有多把投递钥匙的收件箱**：`tx.clone()` 是多配了一把钥匙，`rx` 是守在箱边的收件人。某把钥匙被销毁（`drop(tx1)`），只是少了一个能投信的人，箱子照常可用，收件人继续等后面的信——**销毁钥匙不会往箱子里投一张"停收通知"**。只有当**所有钥匙都销毁**、再也没人能投信时，收件人才在把箱里剩余的信全部取完后宣布"没有更多了"（`None`）。`async move` 的作用，就是让每个发送任务干完活时顺手把自己那把钥匙交回销毁；如果哪个任务只借用钥匙不交回（`async`），钥匙就一直挂在外层手里，收件人便会永远等下去。
+
+---
+
+## 问题 7：Rust 的 async future 跑在运行时上，是不是类似 Java 的 `Runnable` 跑在虚拟线程上？
+
+- 记录日期：2026-12-26
+- 参考文档：<https://kaisery.github.io/trpl-zh-cn/ch17-02-concurrency-with-async.html>、[JEP 444: Virtual Threads](https://openjdk.org/jeps/444)、[Tokio 文档](https://tokio.rs/tokio/tutorial)、[Rust 标准库 `std::future::Future`](https://doc.rust-lang.org/std/future/trait.Future.html)
+- 说明：概念对照题，不涉及 rustc 实测；用两边等价写法做代码对照
+
+### 提问与对照代码
+
+把"同样的并发任务"分别用 Java 虚拟线程和 Rust async 写出来，直观感受差别：
+
+```java
+// Java 21+：Runnable 是同步阻塞代码，虚拟线程是调度单位
+try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    executor.submit(() -> {
+        var data = blockingHttpClient.send(request); // 阻塞 I/O
+        System.out.println(data);
+    });
+}
+```
+
+```rust
+// Rust：async 块编译成 Future（惰性状态机），由 tokio 调度
+tokio::spawn(async {
+    let data = async_http_client.send(request).await.unwrap(); // 显式 .await
+    println!("{data}");
+});
+```
+
+表面都在"把一段工作交给运行时并发执行"，但两者的层次与挂起机制并不对等。
+
+### 结论
+
+**方向对，但错位了一层，而且"怎么挂起"是根本不同的。**
+
+1. **大方向确实像**：都是"用少量 OS 线程承载大量并发任务，遇到等待就挂起、把线程让给别的任务"，写起来都像顺序代码。
+2. **对应物错位**：Java 里"跑在虚拟线程上"的 `Runnable` 是**同步阻塞代码**，虚拟线程是**有栈的调度单位**；Rust 里 `Future` 不是线程，而是编译器把 `async` 编译出来的**无栈状态机**（惰性、`poll` 才推进的值）。真正勉强对应"虚拟线程"的是 `tokio::spawn` 包出来的 **Task**（调度单位），`Future` 更像"待执行的计算描述"。准确说法不是"future 跑在虚拟线程上"，而是 **future 被包成 task，由 executor 在 worker 线程上反复 poll**。
+3. **挂起机制本质不同**：Java 虚拟线程有独立调用栈（stackful continuation），遇到阻塞 I/O / `sleep` / `park` 时 **JVM 自动把整个栈 unmount** 下载体线程，就绪再 remount，老式阻塞代码不用改就能高并发；Rust 是**无栈**的，编译器在每处 `.await` 生成挂起点、把跨 await 的局部变量打包进状态机，`poll` 返回 `Pending` 时把 `Waker` 注册给 reactor，executor 转去 poll 别的 task——**必须显式 `.await` 且调用异步 I/O**，否则不让出。
+4. **阻塞后果相反（最实用的一条）**：虚拟线程里做阻塞 I/O 是安全的（JVM 替你卸载）；Rust async 的 worker 线程里一旦阻塞，会**卡死整个 worker 线程**，拖慢同线程上所有其他 task，必须用 `spawn_blocking` 隔离。
+
+### 图：层次对照
+
+![Java 虚拟线程与 Rust async 的层次对照](pic/java-virtual-thread-vs-rust-async.svg)
+
+### 分阶段理解
+
+1. **Java 侧的四层**：`Runnable.run()`（同步代码）→ 虚拟线程（有栈、可被 JVM 挂起/恢复的调度单位）→ 载体线程（ForkJoinPool 里的平台/OS 线程）→ JVM 调度器负责 mount/unmount。
+2. **Rust 侧的四层**：`Future` / `async {}`（无栈状态机，惰性）→ Task（`tokio::spawn` 包装，调度单位）→ worker 线程（少量 OS 线程池）→ Executor 反复 `poll` 并在 `Waker` 唤醒时重新入队。
+3. **"像"在哪**：都用少量 OS 线程跑大量任务（用户态调度），都避免"一并发单元一 OS 线程"的开销，都能写出顺序风格的代码。
+4. **"挂起"这一步分道扬镳**：Java 在**线程层**由 JVM 自动卸载整个栈；Rust 在**语言层**由编译器把挂起点写进状态机，靠显式 `.await` 触发。
+5. **运行时归属与约束**：Java 虚拟线程是 JVM 内置；Rust 标准库只提供 `Future` / `Waker` / `Context` 抽象，**executor 是第三方库**（tokio、async-std 等），这正是 TRPL 要自己写 `trpl::block_on` 的原因。Rust 还把 `Send` / `'static` 变成编译期约束（跨线程 spawn 必须满足），Java 主要靠运行时与规约。
+
+### 代码与机制对照
+
+| 维度 | Java 虚拟线程（JDK 21+） | Rust async（tokio） |
+|------|--------------------------|----------------------|
+| 工作单元 | `Runnable` / `Callable`，同步阻塞代码 | `Future` / `async {}`，无栈状态机 |
+| 调度单位 | 虚拟线程（有独立栈，continuation） | Task（`spawn` 包装 future，无栈） |
+| 底层线程 | 载体线程（ForkJoinPool 平台线程） | worker 线程（OS 线程池） |
+| 调度者 | JVM 调度器，内置 | Executor，第三方 crate |
+| 挂起触发 | 阻塞 I/O / `sleep` / `park` 自动 unmount | 显式 `.await` 且子 future 返回 `Pending` |
+| 恢复方式 | I/O 就绪后 JVM remount | `Waker.wake()` 把 task 放回就绪队列 |
+| 代码改造 | 基本不用改，阻塞库直接受益 | 必须换成异步库并标 `.await`（async 有"传染性"） |
+| 误用阻塞 I/O | 安全，JVM 卸载 | 卡死 worker 线程，需 `spawn_blocking` |
+| 编译期约束 | 无跨线程类型约束，靠运行时 | `Send` / `'static` 编译期检查 |
+
+### 对应文档规则
+
+TRPL 第 17.2 节对 `trpl::channel` 的说明可作旁证：
+
+> `std::mpsc::channel` 中的同步 `Receiver::recv` 方法阻塞执行直到它接收一个消息。`trpl::Receiver::recv` 则不会阻塞，因为它是异步的。不同于阻塞，它将控制权交还给运行时，直到接收到一个消息或者信道的发送端关闭。
+
+这正是 Rust 的立场：**阻塞与让出是两件事，异步 API 通过返回 future + `.await` 显式把控制权交还运行时**；而 Java 虚拟线程的目标恰恰是"让阻塞 API 自己变得可让出"。
+
+### 易混点
+
+1. **不要把 `Future` 当成"轻量线程"**：`Future` 本身是惰性的值，不 spawn、不 poll 就什么都不会发生；它甚至不占用线程。调度单位是 Task，不是 Future。
+2. **`.await` 不是"切换线程"**：它只是尝试 poll 一个子 future；若 `Pending` 就把当前 task 挂起、让 executor 去跑别的 task，恢复后可能落在同一个也可能落在另一个 worker 线程上。
+3. **"异步"不等于"自动并发"**：呼应问题 6 前面的示例 17-10，单个 async 块内的 `.await` 线性执行；要并发需 `join` / `spawn`。
+4. **虚拟线程也不是银弹**：某些操作（如 `synchronized` 块、native 调用，在部分 JDK 版本）会 **pin** 住载体线程，使其无法卸载；CPU 密集型任务用虚拟线程也不会变快，因为挂起只发生在阻塞点。
+5. **同步代码调异步的桥接**：Rust 里同步 `main` 要用 `block_on` 或 `#[tokio::main]` 进入异步上下文；Java 虚拟线程则没有"函数颜色"之分，全套同步 API 照用。
+6. **生态差异**：Java 靠 JUC + 既有阻塞库即可；Rust 异步 I/O 需要 tokio 等运行时及其配套异步库（如 `tokio::fs` 而非 `std::fs`），选型时要确认库是否异步。
+
+### 类比
+
+把运行时想成一家**餐厅**：OS 线程是**厨师**（数量少、成本高）。
+
+- Java 虚拟线程像**带完整做法清单的订单**：厨师做到某一步要等烤箱（阻塞 I/O），就把整张清单连同当前进度一起挂到墙上，转身去做别的订单，烤箱好了再拿回来接着做——**清单自带上下文，服务员（JVM）自动搬运**。
+- Rust 的 Future 像**被切成若干"做到这里交给下一道工序"的流水线卡片**：哪一步会停下来等待，是**写卡片时就标好的 `.await`**；调度员（executor）只在这些标记点把卡片收走、等 `Waker` 通知再发回。若某张卡片偷偷做了一件阻塞的笨活（同步 I/O），就会把一个厨师占死，所以得把这种活单独丢给 `spawn_blocking` 的后厨。
+
+一句话记忆：**「虚拟线程 ≈ Task」，「Runnable ≈ Future/async 块」；但 Java 挂有栈且自动，Rust 挂状态机且显式。**
 
 ---
 
