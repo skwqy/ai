@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 330" width="680" height="330" style="max-width:100%;height:auto" role="img" aria-labelledby="title desc">
+  <title id="title">数据竞争：编译期拦截与运行时静默发生</title>
+  <desc id="desc">Java 中无同步的计数器编译通过，运行时得到错误结果 487437 而非 800000；Rust 中 Rc 跨线程移动在编译期报 E0277，改为 Arc 后运行结果正确。</desc>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="680" height="330" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+    <text x="340" y="30" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2328">同一个数据竞争，何时被发现</text>
+
+    <!-- Java row -->
+    <text x="30" y="108" font-size="13" font-weight="500" fill="#1f2328">Java</text>
+    <rect x="80" y="76" width="170" height="60" rx="10" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+    <text x="165" y="98" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">写出无同步的 counter++</text>
+    <text x="165" y="119" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">编译器：允许</text>
+    <line x1="250" y1="106" x2="284" y2="106" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="288" y="76" width="170" height="60" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="373" y="98" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">编译通过</text>
+    <text x="373" y="119" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">运行时才暴露问题</text>
+    <line x1="458" y1="106" x2="492" y2="106" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="496" y="76" width="164" height="60" rx="10" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+    <text x="578" y="98" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">plain = 487437</text>
+    <text x="578" y="119" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#cf222e">期望 800000，静默出错</text>
+
+    <!-- Rust row -->
+    <text x="30" y="238" font-size="13" font-weight="500" fill="#1f2328">Rust</text>
+    <rect x="80" y="206" width="170" height="60" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+    <text x="165" y="228" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">写出 Rc 跨线程移动</text>
+    <text x="165" y="249" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#59636e">编译器：检查 Send</text>
+    <line x1="250" y1="236" x2="284" y2="236" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="288" y="206" width="170" height="60" rx="10" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+    <text x="373" y="228" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">编译失败 E0277</text>
+    <text x="373" y="249" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#cf222e">错误在上线前被发现</text>
+    <line x1="458" y1="236" x2="492" y2="236" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <rect x="496" y="206" width="164" height="60" rx="10" fill="#dafbe1" stroke="#2da44e" stroke-width="1"/>
+    <text x="578" y="228" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#1f2328">改为 Arc 后运行</text>
+    <text x="578" y="249" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#1a7f37">counter = 8000，结果正确</text>
+
+    <text x="340" y="300" text-anchor="middle" font-size="12" fill="#59636e">Java 的数据竞争在运行时静默发生；Rust 把同一类错误提前到编译期</text>
+  </g>
+</svg>
